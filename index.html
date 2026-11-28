@@ -1839,6 +1839,7 @@ html.lite .mx-btn>svg{animation:none!important}
 <button id="edit" type="button"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></svg></i><span>Edit message</span></button>
 <button id="saveMsg" type="button"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z"/></svg></i><span>Save message</span></button>
 <button id="pinMsg" type="button"><i class="opt-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6z"/><path d="M12 15v6"/></svg></i><span>Pin message</span></button>
+<button id="lgMsg" type="button" class="hidden"><i class="opt-ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i><span>Lock Gallery</span></button>
 <button id="deleteMe" type="button"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></i><span>Delete for me</span></button>
 <button id="deleteAll" type="button" class="opt-danger hidden"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></i><span>Delete for everyone</span></button>
 <button id="closeActions" type="button" class="opt-cancel">Cancel</button>
@@ -3589,6 +3590,10 @@ p.innerHTML=
 '<div class="pf-row"><span class="pf-ic">'+I('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>')+'</span><div class="pf-tx"><b>Repeat song</b><small>Play the same song again and again</small></div><button id="muLoop" class="pf-sw" type="button" role="switch" aria-checked="false" aria-label="Repeat song"></button></div>'+
 '<div class="pf-row"><span class="pf-ic">'+I('<path d="M5 5.5v13l9-6.5z"/><path d="M18 5v14"/>')+'</span><div class="pf-tx"><b>Auto-play next</b><small>Play a new song when this one ends</small></div><button id="muAuto" class="pf-sw" type="button" role="switch" aria-checked="false" aria-label="Auto-play next song"></button></div>'+
 '</div>'+
+'<h3>Private</h3>'+
+'<div class="pf-card">'+
+'<button id="pfLock" class="pf-row" type="button"><span class="pf-ic">'+I('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')+'</span><div class="pf-tx"><b>Lock Gallery</b><small>Private photos &amp; videos, protected by a code</small></div>'+chev+'</button>'+
+'</div>'+
 '<h3>Chat</h3>'+
 '<div class="pf-card">'+
 '<button id="pfSearch" class="pf-row" type="button"><span class="pf-ic">'+I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')+'</span><div class="pf-tx"><b>Search &amp; saved messages</b><small>Find anything in this conversation</small></div>'+chev+'</button>'+
@@ -3635,6 +3640,7 @@ const showPhoto=()=>{const src=$("partnerDp").src;src&&($("dpViewerImg").src=src
 g("pfBack").onclick=close;
 g("pfAv").onclick=()=>{$("dpBtn").classList.contains("st-ring")?$("dpBtn").click():showPhoto()};
 g("pfPhoto").onclick=showPhoto;
+g("pfLock").onclick=()=>{window.__lg&&window.__lg.open()};
 g("pfSearch").onclick=()=>{closeNow();$("hubBtn").click()};
 g("pfCopy").onclick=async()=>{const b=g("pfCopy"),t=g("pfUid").textContent;try{await navigator.clipboard.writeText(t)}catch{const x=document.createElement("textarea");x.value=t;x.style.cssText="position:fixed;opacity:0";document.body.appendChild(x);x.select();try{document.execCommand("copy")}catch{}x.remove()}b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1400)};
 const tap=$("partnerName").parentElement;
@@ -3885,6 +3891,169 @@ sw("muLoop",loopOn,v=>{lsSet("music-loop",v);audio.loop=v;updateControls()});
 sw("muAuto",autoOn,v=>lsSet("music-auto",v));
 })();
 
+
+/* ===== Lock Gallery: private photos & videos, AES-GCM encrypted with a shared code ===== */
+(()=>{
+const L=id=>document.getElementById(id),te=new TextEncoder(),td=new TextDecoder(),FSU="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+const COL=()=>collection(presenceDb,"artifacts",A,"public","data","lockgal"),rk=()=>enc(room),DID=(...p)=>doc(COL(),[rk(),...p].join("~"));
+/* data lives in a "generation": changing the code builds the next generation (re-encrypted) and only then switches to it, so nothing is lost if it is interrupted */
+const gp=()=>GEN?[rk(),"g"+GEN]:[rk()],gf=()=>GEN?rk()+"~g"+GEN:rk(),DD=(...p)=>doc(COL(),[...gp(),...p].join("~"));
+const nm=b=>typeof cap==="function"?cap(b):b,b64=u8=>{let s="";for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return btoa(s)};
+let KEY=null,KROOM="",GEN=0,idleT=0,hideT=0,unsub=null,unsubCfg=null,upBusy=0,vid=null;
+const items=new Map(),thumbs=new Map(),blobs=new Map();
+document.head.insertAdjacentHTML("beforeend",`<style id="lock-gallery">
+#lgModal,#lgView{position:fixed;inset:0;z-index:10020;background:#0b0c10;color:#fff;display:flex;flex-direction:column;font-family:inherit}
+#lgView{z-index:10022;background:#000}
+.lg-top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px}
+.lg-top h2{flex:1;font-size:17px;font-weight:800;min-width:0}.lg-top small{display:block;font-size:11.5px;font-weight:500;opacity:.65}
+.lg-ib{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;color:#fff;border:0;flex:none}
+.lg-ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#lgStat{font-size:12px;padding:0 14px 6px;opacity:.85}#lgStat:empty{display:none}
+#lgGrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;align-content:start;padding:0 2px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.lg-it{position:relative;aspect-ratio:1;background:#1c1d24;border:0;padding:0;overflow:hidden}
+.lg-it img{width:100%;height:100%;object-fit:cover;display:block}
+.lg-ph{display:grid;place-items:center;height:100%;font-size:26px;opacity:.6}
+.lg-vb{position:absolute;right:5px;bottom:4px;font:700 11px system-ui,sans-serif;font-style:normal;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:9px}
+#lgEmpty{text-align:center;padding:70px 30px;opacity:.7;font-size:14px;line-height:1.55}
+#lgVBody{flex:1;display:grid;place-items:center;min-height:0;overflow:hidden}
+#lgVBody img,#lgVBody video{max-width:100%;max-height:100%;object-fit:contain}
+.lg-load{opacity:.85;font-size:14px}
+.lg-bot{display:flex;justify-content:center;gap:14px;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
+#lgCode{position:fixed;inset:0;z-index:10030;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.lg-box{width:100%;max-width:340px;background:#fff;color:#111827;border-radius:22px;padding:20px 18px 16px;text-align:center}
+.lg-box h3{font-size:18px;font-weight:800;margin:4px 0}.lg-box p{font-size:13px;color:#6b7280;margin:0 0 12px;line-height:1.4}
+.lg-box input{width:100%;border:1.5px solid #e5e7eb;border-radius:14px;padding:12px;font-size:20px;text-align:center;letter-spacing:5px;margin-bottom:8px;outline:none;background:#fff;color:#111827}
+.lg-box input:focus{border-color:var(--accent,#be185d)}
+#lgCE{color:#dc2626;font-size:12.5px;min-height:16px;margin-bottom:6px}
+.lg-row{display:flex;gap:8px}.lg-row button{flex:1;padding:12px;border-radius:14px;font-weight:800;border:0}
+#mediaModal.mv-nosave #mvLock{display:none!important}
+#lgCNo{background:#f3f4f6;color:#374151}#lgCOk{background:var(--accent,#be185d);color:#fff}#lgCOk:disabled{opacity:.6}
+</style>`);
+const IC={back:'<path d="M15 5l-7 7 7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',prev:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',key:'<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5 19 4M16 7l3 3M14 9l2 2"/>'};
+const ib=(id,k,t)=>'<button id="'+id+'" class="lg-ib" type="button" aria-label="'+t+'"><svg viewBox="0 0 24 24">'+IC[k]+'</svg></button>';
+document.body.insertAdjacentHTML("beforeend",
+'<div id="lgCode" class="hidden"><div class="lg-box"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC.lock+'</svg><h3 id="lgCT"></h3><p id="lgCS"></p><input id="lgC1" type="password" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Code"><input id="lgC2" type="password" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Confirm code"><div id="lgCE"></div><div class="lg-row"><button id="lgCNo" type="button">Cancel</button><button id="lgCOk" type="button">Unlock</button></div></div></div>'+
+'<div id="lgModal" class="hidden" role="dialog" aria-label="Lock Gallery"><div class="lg-top">'+ib("lgBack","back","Close")+'<h2>Lock Gallery<small id="lgCnt"></small></h2>'+ib("lgAdd","plus","Add photos or videos")+ib("lgKey","key","Change code")+ib("lgLockNow","lock","Lock now")+'</div><div id="lgStat"></div><div id="lgGrid"></div><div id="lgEmpty" class="hidden">Nothing here yet.<br>Tap + to add photos or videos, or long-press a photo or video in the chat and choose Lock Gallery.</div><input id="lgFile" type="file" accept="image/*,video/*" multiple hidden></div>'+
+'<div id="lgView" class="hidden"><div class="lg-top">'+ib("lgVClose","x","Close")+'<h2 id="lgVT"></h2></div><div id="lgVBody"></div><div class="lg-bot">'+ib("lgVPrev","prev","Previous")+ib("lgVSave","dl","Save to device")+ib("lgVDel","del","Delete")+ib("lgVNext","next","Next")+'</div></div>');
+const setStat=t=>{L("lgStat").textContent=t||""};
+const pool=async(n,k,fn)=>{let i=0;await Promise.all(Array.from({length:Math.min(k,n)},async()=>{for(;;){const j=i++;if(j>=n)return;await fn(j)}}))};
+const ax=async(u8,k=KEY)=>{const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,u8)),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o};
+const ay=async(u8,k=KEY)=>new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:u8.subarray(0,12)},k,u8.subarray(12)));
+const mkKey=async(code,sl)=>crypto.subtle.deriveKey({name:"PBKDF2",salt:sl,iterations:200000,hash:"SHA-256"},await crypto.subtle.importKey("raw",te.encode(code),"PBKDF2",!1,["deriveKey"]),{name:"AES-GCM",length:256},!1,["encrypt","decrypt"]);
+function armIdle(){clearTimeout(idleT);idleT=setTimeout(()=>{upBusy?armIdle():lock()},18e4)}
+function closeViewer(){vid=null;L("lgView").classList.add("hidden");const v=L("lgVBody").querySelector("video");v&&v.pause();L("lgVBody").replaceChildren()}
+function lock(silent){const was=!!KEY;KEY=null;KROOM="";clearTimeout(idleT);unsub&&(unsub(),unsub=null);unsubCfg&&(unsubCfg(),unsubCfg=null);items.clear();thumbs.forEach(u=>URL.revokeObjectURL(u));thumbs.clear();blobs.forEach(u=>URL.revokeObjectURL(u));blobs.clear();closeViewer();L("lgModal").classList.add("hidden");L("lgGrid").replaceChildren();setStat("");was&&!silent&&showMiniToast("\u{1F512} Lock Gallery locked")}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(hideT);hideT=setTimeout(()=>{upBusy||lock()},2e4)}else clearTimeout(hideT)});
+function askCode(o){return new Promise(res=>{const M=L("lgCode"),a=L("lgC1"),b=L("lgC2"),e=L("lgCE"),ok=L("lgCOk"),no=L("lgCNo");let busy=!1,fails=0;
+L("lgCT").textContent=o.title;L("lgCS").textContent=o.sub||"";a.value=b.value="";b.classList.toggle("hidden",!o.confirm);e.textContent="";ok.textContent=o.ok||"Unlock";ok.disabled=!1;M.classList.remove("hidden");setTimeout(()=>a.focus(),60);
+const done=v=>{M.classList.add("hidden");a.value=b.value="";ok.onclick=no.onclick=a.onkeydown=b.onkeydown=null;res(v)};
+const go=async()=>{if(busy)return;const c=a.value;if(c.length<4)return void(e.textContent="Use at least 4 characters");if(o.confirm&&c!==b.value)return void(e.textContent="The two codes do not match");busy=!0;ok.disabled=!0;e.textContent="";
+try{const r=await o.verify(c);if(r)return done(r);fails++;e.textContent=o.bad||"Wrong code";o.bad="";if(fails>=3)await new Promise(q=>setTimeout(q,Math.min(8e3,fails*1e3)));a.value="";a.focus()}catch(x){console.warn("Code check failed",x);e.textContent="Could not check the code. Check your connection."}busy=!1;ok.disabled=!1};
+ok.onclick=go;no.onclick=()=>done(null);a.onkeydown=b.onkeydown=ev=>{ev.key==="Enter"&&go()}})}
+async function unlock(){
+ if(KEY&&KROOM===rk()){armIdle();return!0}
+ lock(!0);let snap;
+ try{snap=await mxT(rt(()=>getDoc(DID("cfg"))),15e3)}catch(e){showMiniToast("Cannot reach the gallery. Check your connection.");return!1}
+ let k;
+ if(!snap.exists()){
+  k=await askCode({title:"Create a gallery code",sub:"This code is needed to open, add or delete anything. Share it only with your partner. If it is forgotten the gallery cannot be recovered.",confirm:!0,ok:"Create",verify:async c=>{const sl=crypto.getRandomValues(new Uint8Array(16)),key=await mkKey(c,sl);KEY=key;const chk=await ax(te.encode("lock-gallery-ok"));await mxRetry(()=>setDoc(DID("cfg"),{cfg:1,salt:b64(sl),chk:b64(chk),gen:0,ts:Date.now(),by:myId}));GEN=0;return key}})}
+ else{const d=snap.data(),sl=mxFromB64(d.salt),chk=mxFromB64(d.chk);GEN=d.gen||0;
+  k=await askCode({title:"Lock Gallery",sub:"Enter the code to open",ok:"Unlock",verify:async c=>{const key=await mkKey(c,sl);try{KEY=key;if(td.decode(await ay(chk))==="lock-gallery-ok")return key}catch{}KEY=null;return null}})}
+ if(!k){KEY=null;return!1}
+ KROOM=rk();armIdle();return!0}
+const safeMime=m=>m.kind==="video"?(/^video\//.test(m.mime||"")?m.mime:"video/mp4"):(/^image\//.test(m.mime||"")&&!/svg/.test(m.mime)?m.mime:"image/jpeg");
+function paint(){const a=[...items.values()].sort((p,q)=>q.ts-p.ts);L("lgCnt").textContent=a.length?a.length+(a.length===1?" item":" items"):"";L("lgEmpty").classList.toggle("hidden",!!a.length);
+ L("lgGrid").replaceChildren(...a.map(it=>{const b=document.createElement("button"),v=it.meta.kind==="video";b.type="button";b.className="lg-it";b.innerHTML=(it.th?'<img alt="" src="'+it.th+'">':'<span class="lg-ph">'+(v?"\u25B6":"\u{1F5BC}")+'</span>')+(v?'<i class="lg-vb">'+(it.meta.dur?mxDur(it.meta.dur):"\u25B6")+'</i>':"");b.onclick=()=>view(it.id);return b}))}
+async function subscribe(){const FS=await import(FSU);if(!KEY)return;unsub&&unsub();unsubCfg&&unsubCfg();
+ unsubCfg=onSnapshot(DID("cfg"),sn=>{if(sn.metadata.hasPendingWrites)return;const d=sn.data();if(KEY&&d&&(d.gen||0)!==GEN){lock(!0);showMiniToast("\u{1F512} The gallery code was changed. Open it again with the new code.")}},()=>{});
+ unsub=onSnapshot(FS.query(COL(),FS.where("g","==",gf())),async snap=>{const seen=new Set();
+  for(const d of snap.docs){const x=d.data();seen.add(x.id);if(items.has(x.id))continue;
+   try{const meta=JSON.parse(td.decode(await ay(mxFromB64(x.mh))));let th="";if(x.th){th=URL.createObjectURL(new Blob([await ay(mxFromB64(x.th))],{type:"image/jpeg"}));thumbs.set(x.id,th)}items.set(x.id,{id:x.id,ts:x.ts||0,by:x.by,n:x.n,meta,th})}catch(e){console.warn("Gallery item unreadable",e)}}
+  for(const id of[...items.keys()])if(!seen.has(id)){items.delete(id);thumbs.has(id)&&(URL.revokeObjectURL(thumbs.get(id)),thumbs.delete(id))}
+  KEY&&paint()},e=>{console.warn("Gallery sync failed",e);setStat(mxErr(e))})}
+async function openGal(){if(!room||!myId)return;if(!await unlock())return;L("lgModal").classList.remove("hidden");paint();subscribe().catch(e=>setStat(mxErr(e)))}
+async function blobUrl(it,onP){if(blobs.has(it.id))return blobs.get(it.id);const parts=new Array(it.n);let got=0;
+ await pool(it.n,6,async i=>{const s=await mxRetry(()=>getDoc(DD("c",it.id,i)));if(!s.exists())throw new Error("No longer available");parts[i]=await ay(mxFromB64(s.data().d));got++;onP&&onP(Math.round(got/it.n*100))});
+ const u=URL.createObjectURL(new Blob(parts,{type:safeMime(it.meta)}));blobs.set(it.id,u);return u}
+const sorted=()=>[...items.values()].sort((p,q)=>q.ts-p.ts);
+async function view(id){armIdle();const it=items.get(id);if(!it)return;vid=id;const V=L("lgView"),B=L("lgVBody");V.classList.remove("hidden");
+ L("lgVT").innerHTML="";L("lgVT").textContent=(it.by===myId?"You":nm(it.by||""))+" \u00B7 "+new Date(it.ts).toLocaleDateString();B.innerHTML='<div class="lg-load">Decrypting\u2026</div>';
+ try{const url=await blobUrl(it,p=>{vid===id&&(B.firstChild.textContent="Decrypting\u2026 "+p+"%")});if(vid!==id)return;B.replaceChildren();const v=it.meta.kind==="video",el=document.createElement(v?"video":"img");el.src=url;if(v){el.controls=!0;el.playsInline=!0;el.autoplay=!0}B.append(el)}
+ catch(e){console.warn("Gallery open failed",e);vid===id&&(B.innerHTML='<div class="lg-load">Could not open this file</div>')}}
+function step(d){const a=sorted(),i=a.findIndex(x=>x.id===vid),n=a[i+d];n&&view(n.id)}
+async function mkThumb(blob,kind){let url="";try{url=URL.createObjectURL(blob);let src,w,h,dur=0;
+ if(kind==="image"){const im=new Image();im.src=url;await im.decode();src=im;w=im.naturalWidth;h=im.naturalHeight}
+ else{const v=document.createElement("video");v.muted=!0;v.playsInline=!0;v.preload="auto";v.src=url;await new Promise((r,j)=>{v.onloadeddata=r;v.onerror=j;setTimeout(j,9e3)});dur=v.duration||0;try{v.currentTime=Math.min(.5,(dur||1)/2);await new Promise(r=>{v.onseeked=r;setTimeout(r,1500)})}catch{}src=v;w=v.videoWidth;h=v.videoHeight}
+ const sc=Math.min(1,256/Math.max(w,h)),cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));cv.getContext("2d").drawImage(src,0,0,cv.width,cv.height);
+ const tb=await new Promise(r=>cv.toBlob(r,"image/jpeg",.72));return{tb,w,h,dur}}catch{return{}}finally{url&&URL.revokeObjectURL(url)}}
+async function addBlob(blob,name,mime,label){
+ const kind=/^video\//.test(mime)?"video":"image",id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),n=Math.max(1,Math.ceil(blob.size/MX_CHUNK));
+ upBusy++;try{
+  setStat(label+" preparing\u2026");const t=await mkThumb(blob,kind);let done=0;
+  await pool(n,4,async i=>{const part=blob.slice(i*MX_CHUNK,Math.min(blob.size,(i+1)*MX_CHUNK)),c=await ax(new Uint8Array(await part.arrayBuffer()));await mxRetry(()=>setDoc(DD("c",id,i),{d:b64(c)}),5);done+=part.size;setStat(label+" "+Math.min(99,Math.round(done/blob.size*100))+"%")});
+  const mh=await ax(te.encode(JSON.stringify({name:name||"file",mime,size:blob.size,kind,dur:t.dur||0,w:t.w||0,h:t.h||0}))),th=t.tb?await ax(new Uint8Array(await t.tb.arrayBuffer())):null;
+  await mxRetry(()=>setDoc(DD("m",id),{g:gf(),id,ts:Date.now(),by:myId,n,mh:b64(mh),th:th?b64(th):""}),5);
+ }finally{upBusy--;armIdle()}}
+async function addFiles(list){const a=[...list];if(!a.length)return;if(!await unlock())return;let ok=0;
+ for(let i=0;i<a.length;i++){const f=a[i];if(!/^(image|video)\//.test(f.type||"")){showMiniToast("Only photos and videos can be added");continue}
+  try{await addBlob(f,f.name,f.type,"Adding "+(i+1)+"/"+a.length);ok++}catch(e){console.warn("Gallery add failed",e);showMiniToast("Could not add "+(f.name||"file")+": "+mxErr(e))}}
+ setStat("");ok&&showMiniToast("\u{1F512} Added to Lock Gallery")}
+async function addMsg(m){
+ try{if(!await unlock())return;const md=m.media||{},id=m.id;let blob=(mxState.get(id)||{}).blob;
+  showMiniToast("Adding to Lock Gallery\u2026");
+  if(!blob){if(md.kind){let url=mxUrls.get(id);if(!url){await mxDownload(m);for(let k=0;k<1500&&!mxUrls.has(id)&&(mxState.get(id)||{}).state!=="error";k++)await new Promise(r=>setTimeout(r,400));url=mxUrls.get(id)}if(!url)throw new Error("Could not load the file");blob=await(await fetch(url)).blob()}
+   else if(typeof m.image==="string"&&m.image){blob=await(await fetch(m.image)).blob()}else throw new Error("Not a photo or video")}
+  const mime=blob.type||md.mime||(md.kind==="video"?"video/mp4":"image/jpeg");
+  await addBlob(blob,md.name||"chat-"+id,mime,"Adding to Lock Gallery");setStat("");showMiniToast("\u{1F512} Saved to Lock Gallery")}
+ catch(e){setStat("");console.warn("Send to gallery failed",e);showMiniToast("Could not add: "+mxErr(e))}}
+L("lgBack").onclick=()=>{L("lgModal").classList.add("hidden");closeViewer();clearTimeout(idleT);idleT=setTimeout(()=>{upBusy?armIdle():lock()},15e3)};
+L("lgLockNow").onclick=()=>lock();
+L("lgAdd").onclick=()=>{armIdle();L("lgFile").click()};
+L("lgFile").onchange=e=>{const f=[...e.target.files];e.target.value="";addFiles(f)};
+L("lgVClose").onclick=closeViewer;L("lgVPrev").onclick=()=>step(-1);L("lgVNext").onclick=()=>step(1);
+L("lgVSave").onclick=async()=>{const it=items.get(vid);if(!it)return;try{const u=await blobUrl(it),a=document.createElement("a");a.href=u;a.download=it.meta.name||"file";document.body.append(a);a.click();a.remove()}catch{showMiniToast("Could not save")}};
+L("lgVDel").onclick=async()=>{const it=items.get(vid);if(!it||!confirm("Delete this "+it.meta.kind+" from the Lock Gallery for everyone? This cannot be undone."))return;closeViewer();setStat("Deleting\u2026");
+ try{await mxRetry(()=>deleteDoc(DD("m",it.id)));await pool(it.n,8,i=>mxRetry(()=>deleteDoc(DD("c",it.id,i))));showMiniToast("Deleted from Lock Gallery")}catch(e){showMiniToast("Could not delete: "+mxErr(e))}setStat("");armIdle()};
+{const A_=L("actions"),B_=L("lgMsg");if(A_&&B_){new MutationObserver(()=>{const m=selected;B_.classList.toggle("hidden",!(m&&!m.isDeleted&&((m.media&&/^(image|video)$/.test(m.media.kind))||(typeof m.image==="string"&&m.image))))}).observe(A_,{attributes:!0,attributeFilter:["class"]});
+ B_.onclick=()=>{const m=selected;A_.classList.add("hidden");m&&addMsg(m)}}}
+/* lock button inside the full-screen photo/video viewer */
+{const top=L("mvTop");if(top){const b=document.createElement("button");b.id="mvLock";b.type="button";b.title=b.ariaLabel="Lock Gallery";b.innerHTML='<svg viewBox="0 0 24 24">'+IC.lock+'</svg>';top.insertBefore(b,top.firstChild);
+ b.onclick=async()=>{const pv=L("previewVideo"),im=L("previewImg"),v=pv&&!pv.classList.contains("hidden"),src=v?(pv.currentSrc||pv.src):im&&im.src;if(!src)return;
+  try{const bl=await(await fetch(src)).blob(),dn=(L("downloadBtn")&&L("downloadBtn").getAttribute("download"))||"",nm=/\.\w{2,4}$/.test(dn)?dn:"viewer-"+Date.now()+(v?".mp4":".jpg");
+   if(!await unlock())return;showMiniToast("Adding to Lock Gallery\u2026");await addBlob(bl,nm,bl.type||(v?"video/mp4":"image/jpeg"),"Adding to Lock Gallery");setStat("");showMiniToast("\u{1F512} Saved to Lock Gallery")}
+  catch(e){setStat("");console.warn("Send to gallery failed",e);showMiniToast("Could not add: "+mxErr(e))}}}}
+/* ---- change the code: everything is re-encrypted into the next generation, then the code switches over ---- */
+async function rekey(oldKey,newCode){
+ const FS=await import(FSU),oldGen=GEN,oldP=gp(),oldF=gf(),newGen=GEN+1,newF=rk()+"~g"+newGen,sl=crypto.getRandomValues(new Uint8Array(16)),newKey=await mkKey(newCode,sl);
+ upBusy++;try{
+  setStat("Changing code\u2026");
+  const snap=await mxRetry(()=>FS.getDocs(FS.query(COL(),FS.where("g","==",oldF)))),docs=snap.docs.map(d=>d.data()),total=docs.reduce((a,x)=>a+x.n+1,0)||1;let done=0;
+  for(const x of docs){
+   await pool(x.n,4,async i=>{const sn=await mxRetry(()=>getDoc(doc(COL(),[...oldP,"c",x.id,i].join("~"))));if(!sn.exists())throw new Error("Some data is missing");const c=await ax(await ay(mxFromB64(sn.data().d),oldKey),newKey);await mxRetry(()=>setDoc(doc(COL(),[rk(),"g"+newGen,"c",x.id,i].join("~")),{d:b64(c)}),5);done++;setStat("Changing code "+Math.min(99,Math.round(done/total*100))+"%")});
+   const mh=await ax(await ay(mxFromB64(x.mh),oldKey),newKey),th=x.th?await ax(await ay(mxFromB64(x.th),oldKey),newKey):null;
+   await mxRetry(()=>setDoc(doc(COL(),[rk(),"g"+newGen,"m",x.id].join("~")),{g:newF,id:x.id,ts:x.ts||0,by:x.by||"",n:x.n,mh:b64(mh),th:th?b64(th):""}),5);done++}
+  const cur=await mxRetry(()=>getDoc(DID("cfg")));if(!cur.exists()||(cur.data().gen||0)!==oldGen)throw new Error("The code was changed on the other phone");
+  const chk=await ax(te.encode("lock-gallery-ok"),newKey);GEN=newGen;
+  try{await mxRetry(()=>setDoc(DID("cfg"),{cfg:1,salt:b64(sl),chk:b64(chk),gen:newGen,ts:Date.now(),by:myId}))}catch(e){GEN=oldGen;throw e}
+  KEY=newKey;items.clear();thumbs.forEach(u=>URL.revokeObjectURL(u));thumbs.clear();blobs.forEach(u=>URL.revokeObjectURL(u));blobs.clear();closeViewer();paint();subscribe().catch(e=>setStat(mxErr(e)));
+  showMiniToast("\u{1F512} Code changed. Use the new code from now on.");setStat("Cleaning up\u2026");
+  try{const old=[];docs.forEach(x=>{old.push(doc(COL(),[...oldP,"m",x.id].join("~")));for(let i=0;i<x.n;i++)old.push(doc(COL(),[...oldP,"c",x.id,i].join("~")))});await pool(old.length,8,i=>mxRetry(()=>deleteDoc(old[i]))).catch(()=>{})}catch{}
+  setStat("")
+ }finally{upBusy--;armIdle()}}
+async function changeCode(){
+ try{if(!await unlock())return;let snap;
+  try{snap=await mxT(rt(()=>getDoc(DID("cfg"))),15e3)}catch{showMiniToast("Cannot reach the gallery. Check your connection.");return}
+  const d=snap.data();if(!d||(d.gen||0)!==GEN){lock(!0);showMiniToast("The code was changed on the other phone. Open the gallery again.");return}
+  const sl0=mxFromB64(d.salt),chk0=mxFromB64(d.chk);let oldTxt="";
+  const oldKey=await askCode({title:"Change gallery code",sub:"First enter the current code",ok:"Next",verify:async c=>{const key=await mkKey(c,sl0);try{if(td.decode(await ay(chk0,key))==="lock-gallery-ok"){oldTxt=c;return key}}catch{}return null}});
+  if(!oldKey)return;
+  const o2={title:"Set a new code",sub:"Everything is re-locked with the new code. Keep the app open, and do not add or delete anything on the other phone until it finishes.",confirm:!0,ok:"Change code",verify:async c=>{if(c===oldTxt){o2.bad="The new code must be different";return null}return c}};
+  const nc=await askCode(o2);if(!nc)return;
+  await rekey(oldKey,nc)}
+ catch(e){setStat("");console.warn("Code change failed",e);showMiniToast("Code change failed: "+mxErr(e)+". Your photos are safe and the old code still works.")}}
+L("lgKey").onclick=()=>{armIdle();changeCode()};
+window.__lg={open:openGal,addMsg};
+})();
 
 /* ===== Password login + chat list ===== */
 (()=>{
