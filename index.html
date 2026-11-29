@@ -3565,7 +3565,7 @@ function render(){
  if(pick){
   g("mnTitle").textContent=pick.title;g("mnArtist").textContent=pick.artist||"Unknown artist";
   if(prev&&prev!==pick.url){const i=g("mnInfo");i.classList.remove("swap");void i.offsetWidth;i.classList.add("swap");burst()}}
- updateControls();layout();modalSync();list()}
+ updateControls();layout();modalSync();list();{const pp=pick;pp&&setTimeout(()=>{pick===pp&&prefetch(pp)},400)}}
 function setMeta(){
  if(!("mediaSession" in navigator)||!pick)return;
  const ms=navigator.mediaSession,h=(n,f)=>{try{ms.setActionHandler(n,f)}catch{}};
@@ -3577,14 +3577,24 @@ function setMeta(){
 function setPos(){
  if(!("mediaSession" in navigator)||!navigator.mediaSession.setPositionState)return;const d=audio.duration;
  if(isFinite(d)&&d>0){try{navigator.mediaSession.setPositionState({duration:d,playbackRate:audio.playbackRate||1,position:Math.min(audio.currentTime,d)})}catch{}}}
-const isRt=u=>/^rtdb:/.test(u||""),parseRt=u=>{const p=String(u).slice(5).split("#");return{rp:p[0],n:+p[1]||0,mime:p[2]||"audio/mpeg"}},rtBlobs=new Map;
+const isRt=u=>/^rtdb:/.test(u||""),parseRt=u=>{const p=String(u).slice(5).split("#");return{rp:p[0],n:+p[1]||0,mime:p[2]||"audio/mpeg"}},rtBlobs=new Map,rtReady=new Set;
+const MCK="sc-music-v1",mKey=u=>"/__m/"+encodeURIComponent(u);
+async function cacheGet(u){try{if(!window.caches)return null;const c=await caches.open(MCK),r=await c.match(mKey(u));return r?await r.blob():null}catch{return null}}
+async function cachePut(u,bl){try{if(!window.caches)return;const c=await caches.open(MCK);await c.put(mKey(u),new Response(bl));const ks=await c.keys();for(const k of ks.slice(0,Math.max(0,ks.length-3)))await c.delete(k)}catch{}}
 function srcOf(u){
  if(!isRt(u))return Promise.resolve(u);
  if(rtBlobs.has(u))return rtBlobs.get(u);
  const{rp,n,mime}=parseRt(u),parts=new Array(n);let next=0;
  const worker=async()=>{for(;;){const i=next++;if(i>=n)return;const sn=await mRetry(()=>get(ref(mrt,rp+"/"+i))),v=sn.val();if(typeof v!=="string")throw new Error("gone");parts[i]=mxFromB64(v)}};
- const p=(async()=>{if(!n)throw new Error("gone");await Promise.all(Array.from({length:Math.min(6,n)},worker));return URL.createObjectURL(new Blob(parts,{type:mime}))})();
- rtBlobs.set(u,p);p.catch(()=>rtBlobs.delete(u));return p}
+ const p=(async()=>{const hit=await cacheGet(u);if(hit)return URL.createObjectURL(hit);if(!n)throw new Error("gone");await Promise.all(Array.from({length:Math.min(12,n)},worker));const bl=new Blob(parts,{type:mime});cachePut(u,bl);return URL.createObjectURL(bl)})();
+ rtBlobs.set(u,p);p.then(()=>rtReady.add(u),()=>{});p.catch(()=>rtBlobs.delete(u));return p}
+/* get the song ready before the user taps the music note, so play starts instantly */
+function prefetch(pp){
+ if(!pp||!pp.url||document.hidden||navigator.onLine===!1)return;
+ try{if(navigator.connection&&navigator.connection.saveData)return}catch{}
+ if(isRt(pp.url)){srcOf(pp.url).catch(()=>{});return}
+ if(audio.dataset.u!==pp.url&&!isPlaying()){try{audio.preload="auto";audio.src=pp.url;audio.dataset.u=pp.url;audio.load()}catch{}}
+}
 function toggle(w){
  if(!pick)return;
  const cur=pick,play=w===undefined?audio.paused:w;
@@ -3593,7 +3603,7 @@ function toggle(w){
  if(!isRt(cur.url)){
   if(audio.dataset.u!==cur.url){audio.src=cur.url;audio.dataset.u=cur.url}
   audio.play().then(setMeta).catch(()=>{want=!1;updateControls();showMiniToast("This song could not be played")});return}
- rtBlobs.has(cur.url)||showMiniToast("Loading song\u2026");
+ rtReady.has(cur.url)||showMiniToast("Loading song\u2026");
  srcOf(cur.url).then(u=>{
   if(!want||!pick||pick.url!==cur.url)return;
   if(audio.dataset.u!==cur.url){audio.src=u;audio.dataset.u=cur.url}
