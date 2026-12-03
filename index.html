@@ -2281,7 +2281,7 @@ function pingRt(ms){return new Promise(res=>{let done=!1;const fin=v=>{done||(do
 setInterval(async()=>{const n=Date.now(),gap=n-lastTick;lastTick=n;if(!myId||!room||navigator.onLine===!1)return;
  if(!lastLiveSnap){if(++noSnapTicks>=3){noSnapTicks=0,hardReconnect("no first snapshot")}return}noSnapTicks=0;
  if(hbBusy)return;if(!rtConnected&&gap<2e4)return;
- hbBusy=!0;try{const ok=await pingRt(gap>2e4?4e3:65e2);ok?(hbFails=0):(hbFails++,(hbFails<=2||hbFails%6===0)&&hardReconnect("heartbeat timeout #"+hbFails))}finally{hbBusy=!1}},1e4);
+ hbBusy=!0;try{const ok=await pingRt(gap>2e4?4e3:65e2);ok?(hbFails=0):(hbFails++,(hbFails<=3||hbFails%3===0)&&hardReconnect("heartbeat timeout #"+hbFails))}finally{hbBusy=!1}},1e4);
 function revive(){if(!myId||!room)return;const n=Date.now();if(n-reviveAt<4e3)return;reviveAt=n;lastTick=n;try{obTries.clear()}catch{}
  setTimeout(async()=>{if(navigator.onLine===!1)return;const ok=await pingRt(4e3);ok?(hbFails=0,flushOutbox(),syncCheck()):hardReconnect("resume probe")},250)}
 document.addEventListener("visibilitychange",()=>{document.hidden||revive()}),window.addEventListener("pageshow",revive),window.addEventListener("focus",revive),window.addEventListener("online",()=>{reviveAt=0,revive()}),document.addEventListener("resume",revive);
@@ -2311,7 +2311,7 @@ window.__rtReconnect=async()=>{
   if(ok){hbFails=0;try{obTries.clear();flushOutbox()}catch{}try{armPresence()}catch{}try{syncCheck()}catch{}}
   return!!ok
  }catch{return false}};
-async function send(imgData=null){const i=$("message"),text=i.value.trim();if(!text&&!imgData||!room)return;const reply=replyTo?mkReply():null;i.value="",clearTimeout(typingClearTimer),setTyping(!1),$("emojiTray").classList.add("hidden"),reply&&hideReplyBubble(),requestAnimationFrame(()=>i.focus({preventScroll:!0})),updateSendState();const now=nextTs();try{if(editing){const editId=editing.id;editing=null,rtMulti({[msgPath(editId)+"/text"]:text,[msgPath(editId)+"/isEdited"]:!0}).catch(e=>{console.error("Message edit failed",e),alert("Message edit failed. Check your internet connection.")});return}const id="msg_"+now+"_"+Math.random().toString(36).slice(2,8),d={text:text||"",senderId:myId,timestamp:now,status:"sent",deletedFor:[],isDeleted:!1};imgData&&(d.image=imgData),reply&&(d.replyTo=reply),localMessages.set(id,{id,...d}),render(lastLiveSnap||{docs:[],forEach:()=>{}}),(()=>{const box=$("messages");box.scrollTop=box.scrollHeight})(),requestAnimationFrame(()=>{const box=$("messages");box.scrollTop=box.scrollHeight}),obAdd(id,d)}catch(e){fail("Message send failed",e)}}function formatLastSeen(ts){const t=Number(ts);if(!t||!Number.isFinite(t)||t<=0)return"Offline";const now=Date.now();if(Math.floor((now-t)/1e3)<45)return"last seen just now";const d=new Date(t),timeStr=d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",hour12:!0}),today=new Date().toDateString(),yesterday=new Date(now-864e5).toDateString();if(d.toDateString()===today)return"last seen today at "+timeStr;if(d.toDateString()===yesterday)return"last seen yesterday at "+timeStr;const sameYear=d.getFullYear()===new Date().getFullYear();return"last seen on "+d.toLocaleDateString("en-US",sameYear?{day:"numeric",month:"short"}:{day:"numeric",month:"short",year:"numeric"})+" at "+timeStr}let lastPartnerPresence=null,lastSeenRefreshTimer=null;function renderPresence(){const d=lastPartnerPresence,age=d&&Number(d.lastSeen)>0?nowSrv()-Number(d.lastSeen):1/0,fresh=!srvOffReady||age<3e4,isOnline=!!(d&&d.online&&fresh),isTyping=isOnline&&!!d.typing&&(!srvOffReady||age<2e4);$("statusText").textContent=!presenceLoaded?"connecting\u2026":isTyping?"typing\u2026":isOnline?"Online":formatLastSeen(d&&d.lastSeen),$("statusDot").className=isTyping?"typing":isOnline?"online":"",fitStatus()}function fitStatus(){const el=$("statusText");if(!el||!el.textContent)return;const full=el.textContent;if(el.scrollWidth<=el.clientWidth+1)return;const short=full.replace(/^last seen on /,"").replace(/^last seen /,"seen ").replace(" at "," ");el.textContent=short,el.title=full}window.addEventListener("resize",()=>{try{renderPresence()}catch{}});let presenceBound=!1,rtConnected=!1,presenceLoaded=!1,rtKick=0;let rtDownSince=Date.now();window.__rtState=()=>({connected:rtConnected,since:rtDownSince,stalled:hbFails>0});onValue(ref(rtdb,".info/connected"),snap=>{rtConnected=snap.val()===!0,rtConnected?(rtDownSince=0,armPresence()):rtDownSince||(rtDownSince=Date.now()),window.dispatchEvent(new Event("rtstate"))},()=>{});function kickRealtime(){if(rtConnected||document.hidden||navigator.onLine===!1)return;const n=Date.now();if(n-rtKick<12e3||rtDownSince&&n-rtDownSince<8e3)return;rtKick=n;try{rtOffline(rtdb);setTimeout(()=>{try{rtOnline(rtdb)}catch{}},250)}catch{}}setInterval(kickRealtime,7e3),window.addEventListener("online",kickRealtime),document.addEventListener("visibilitychange",()=>{document.hidden||kickRealtime()});function armPresence(){if(!myId||!rtConnected)return;const me=PR(myId);onDisconnect(me).update({online:!1,typing:!1,lastSeen:serverTimestamp()}).catch(console.warn),update(me,{online:!0,lastSeen:serverTimestamp()}).catch(console.warn)}function goOffline(){myId&&(typingIsOn=!1,update(PR(myId),{online:!1,typing:!1,lastSeen:serverTimestamp()}).catch(()=>{}))}function presence(){unPresence?.(),unPresence=null;presenceLoaded=!1,lastPartnerPresence=null,renderPresence();presenceReady.then(()=>{presenceBound?armPresence():(presenceBound=!0,armPresence(),document.addEventListener("visibilitychange",()=>{myId&&(document.hidden?callId||goOffline():armPresence())}),window.addEventListener("pageshow",armPresence),window.addEventListener("pagehide",goOffline)),unPresence=onValue(PR(partnerId),s=>{lastPartnerPresence=s.val()||null,presenceLoaded=!0,renderPresence()},e=>console.warn("Presence listen failed",e))}),clearInterval(lastSeenRefreshTimer),lastSeenRefreshTimer=setInterval(()=>{renderPresence()},5e3)}let typingClearTimer=null,typingIsOn=!1,typeWriteAt=0;function setTyping(isTyping){const n=Date.now();if(isTyping===typingIsOn&&!(isTyping&&n-typeWriteAt>8e3))return;typingIsOn=isTyping,typeWriteAt=n,writePresence({typing:isTyping,lastSeen:serverTimestamp()}).catch(()=>{})}function updateSendState(){const b=$("send");b.disabled=!1,b.classList.toggle("is-empty",!$("message").value.trim()&&!editing)}$("message").addEventListener("input",()=>{updateSendState(),!(!uid||!room)&&(setTyping(!!$("message").value.trim()),clearTimeout(typingClearTimer),typingClearTimer=setTimeout(()=>setTyping(!1),500))}),$("message").addEventListener("blur",()=>{clearTimeout(typingClearTimer),setTyping(!1)}),updateSendState();function setup(){if(myId=$("myId").value.trim().toLowerCase(),partnerId=$("partnerId").value.trim().toLowerCase(),!valid(myId)||!valid(partnerId)||myId===partnerId)return alert("Please enter two different, valid IDs (2–40 characters: letters, numbers, hyphen or underscore).");localStorage.setItem("whatsapp_my_id",myId),room=[myId,partnerId].sort().join("_"),$("partnerName").textContent=cap(partnerId),login.classList.add("hidden"),chat.classList.remove("hidden"),setTimeout(autoClearCache,0);const cachedDp=localStorage.getItem("chat-dp-"+myId),showDp=src=>{$("partnerDp").src=src,$("partnerDp").classList.remove("hidden"),$("dpPlaceholder").classList.add("hidden")};showDp(cachedDp||DEFAULT_DP),presenceReady.then(()=>getDoc(P(myId))).then(snap=>{const dp=snap.data()?.dp;dp&&dp!==cachedDp&&(showDp(dp),localStorage.setItem("chat-dp-"+myId,dp))}).catch(()=>{}),window.__subChat=re=>rt(()=>{unChat?.(),re||(sweptOnce=!1),rowCache.clear(),lastRenderSig="",unChat=onValue(rquery(MSGS(),orderByChild("timestamp")),s=>{const snap=toMsgSnap(s);sweptOnce||(sweptOnce=!0,sweepSnap=s,sweepSeen().finally(()=>{sweepSnap=null})),lastLiveSnap=snap,window.__chatErrN=0,window.__rtErr=null,trimOldMessages(snap),!noMoreOlder&&olderMessages.size===0&&snap.size<PAGE_SIZE&&(noMoreOlder=!0),render(snap,!0)},e=>{console.error("Chat sync failed:",e);window.__rtErr=(e&&(e.code||e.message))||"error";const k=window.__chatErrN=(window.__chatErrN||0)+1;k>3&&fail("Chat sync failed",e);try{presenceAuth.currentUser||signInAnonymously(presenceAuth).catch(()=>{})}catch{}setTimeout(()=>{try{room&&window.__subChat(!0)}catch{}},Math.min(15e3,1500*k))})}),window.__subChat(),obRestore(),presence(),listenIncoming(),listenLogout(),listenCrash(),listenNudge()}function listenIncoming(){mainReady.then(listenIncomingNow)}let unLogout=null,logoutSince=0,unCrash=null,crashSince=0;
+async function send(imgData=null){const i=$("message"),text=i.value.trim();if(!text&&!imgData||!room)return;const reply=replyTo?mkReply():null;i.value="",clearTimeout(typingClearTimer),setTyping(!1),$("emojiTray").classList.add("hidden"),reply&&hideReplyBubble(),requestAnimationFrame(()=>i.focus({preventScroll:!0})),updateSendState();const now=nextTs();try{if(editing){const editId=editing.id;editing=null,rtMulti({[msgPath(editId)+"/text"]:text,[msgPath(editId)+"/isEdited"]:!0}).catch(e=>{console.error("Message edit failed",e),alert("Message edit failed. Check your internet connection.")});return}const id="msg_"+now+"_"+Math.random().toString(36).slice(2,8),d={text:text||"",senderId:myId,timestamp:now,status:"sent",deletedFor:[],isDeleted:!1};imgData&&(d.image=imgData),reply&&(d.replyTo=reply),localMessages.set(id,{id,...d}),render(lastLiveSnap||{docs:[],forEach:()=>{}}),(()=>{const box=$("messages");box.scrollTop=box.scrollHeight})(),requestAnimationFrame(()=>{const box=$("messages");box.scrollTop=box.scrollHeight}),obAdd(id,d)}catch(e){fail("Message send failed",e)}}function formatLastSeen(ts){const t=Number(ts);if(!t||!Number.isFinite(t)||t<=0)return"Offline";const now=Date.now();if(Math.floor((now-t)/1e3)<45)return"last seen just now";const d=new Date(t),timeStr=d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",hour12:!0}),today=new Date().toDateString(),yesterday=new Date(now-864e5).toDateString();if(d.toDateString()===today)return"last seen today at "+timeStr;if(d.toDateString()===yesterday)return"last seen yesterday at "+timeStr;const sameYear=d.getFullYear()===new Date().getFullYear();return"last seen on "+d.toLocaleDateString("en-US",sameYear?{day:"numeric",month:"short"}:{day:"numeric",month:"short",year:"numeric"})+" at "+timeStr}let lastPartnerPresence=null,lastSeenRefreshTimer=null;function renderPresence(){const d=lastPartnerPresence,age=d&&Number(d.lastSeen)>0?nowSrv()-Number(d.lastSeen):1/0,fresh=!srvOffReady||age<3e4,isOnline=!!(d&&d.online&&fresh),isTyping=isOnline&&!!d.typing&&(!srvOffReady||age<2e4);$("statusText").textContent=!presenceLoaded?"connecting\u2026":isTyping?"typing\u2026":isOnline?"Online":formatLastSeen(d&&d.lastSeen),$("statusDot").className=isTyping?"typing":isOnline?"online":"",fitStatus()}function fitStatus(){const el=$("statusText");if(!el||!el.textContent)return;const full=el.textContent;if(el.scrollWidth<=el.clientWidth+1)return;const short=full.replace(/^last seen on /,"").replace(/^last seen /,"seen ").replace(" at "," ");el.textContent=short,el.title=full}window.addEventListener("resize",()=>{try{renderPresence()}catch{}});let presenceBound=!1,rtConnected=!1,presenceLoaded=!1,rtKick=0;let rtDownSince=Date.now();window.__rtState=()=>({connected:rtConnected,since:rtDownSince,stalled:hbFails>0});onValue(ref(rtdb,".info/connected"),snap=>{rtConnected=snap.val()===!0,rtConnected?(rtDownSince=0,armPresence()):rtDownSince||(rtDownSince=Date.now()),window.dispatchEvent(new Event("rtstate"))},()=>{});function kickRealtime(){if(rtConnected||document.hidden||navigator.onLine===!1)return;const n=Date.now();if(n-rtKick<6e3||rtDownSince&&n-rtDownSince<3e3)return;rtKick=n;try{rtOffline(rtdb);setTimeout(()=>{try{rtOnline(rtdb)}catch{}},250)}catch{}}setInterval(kickRealtime,3e3),window.addEventListener("online",kickRealtime),document.addEventListener("visibilitychange",()=>{document.hidden||kickRealtime()});function armPresence(){if(!myId||!rtConnected)return;const me=PR(myId);onDisconnect(me).update({online:!1,typing:!1,lastSeen:serverTimestamp()}).catch(console.warn),update(me,{online:!0,lastSeen:serverTimestamp()}).catch(console.warn)}function goOffline(){myId&&(typingIsOn=!1,update(PR(myId),{online:!1,typing:!1,lastSeen:serverTimestamp()}).catch(()=>{}))}function presence(){unPresence?.(),unPresence=null;presenceLoaded=!1,lastPartnerPresence=null,renderPresence();presenceReady.then(()=>{presenceBound?armPresence():(presenceBound=!0,armPresence(),document.addEventListener("visibilitychange",()=>{myId&&(document.hidden?callId||goOffline():armPresence())}),window.addEventListener("pageshow",armPresence),window.addEventListener("pagehide",goOffline)),unPresence=onValue(PR(partnerId),s=>{lastPartnerPresence=s.val()||null,presenceLoaded=!0,renderPresence()},e=>console.warn("Presence listen failed",e))}),clearInterval(lastSeenRefreshTimer),lastSeenRefreshTimer=setInterval(()=>{renderPresence()},5e3)}let typingClearTimer=null,typingIsOn=!1,typeWriteAt=0;function setTyping(isTyping){const n=Date.now();if(isTyping===typingIsOn&&!(isTyping&&n-typeWriteAt>2500))return;if(!rtConnected){typingIsOn=!1;return}typingIsOn=isTyping,typeWriteAt=n,writePresence({typing:isTyping,lastSeen:serverTimestamp()}).catch(()=>{typingIsOn=!1})}function updateSendState(){const b=$("send");b.disabled=!1,b.classList.toggle("is-empty",!$("message").value.trim()&&!editing)}$("message").addEventListener("input",()=>{updateSendState(),!(!uid||!room)&&(setTyping(!!$("message").value.trim()),clearTimeout(typingClearTimer),typingClearTimer=setTimeout(()=>setTyping(!1),1500))}),$("message").addEventListener("blur",()=>{clearTimeout(typingClearTimer),setTyping(!1)}),updateSendState();function setup(){if(myId=$("myId").value.trim().toLowerCase(),partnerId=$("partnerId").value.trim().toLowerCase(),!valid(myId)||!valid(partnerId)||myId===partnerId)return alert("Please enter two different, valid IDs (2–40 characters: letters, numbers, hyphen or underscore).");localStorage.setItem("whatsapp_my_id",myId),room=[myId,partnerId].sort().join("_"),$("partnerName").textContent=cap(partnerId),login.classList.add("hidden"),chat.classList.remove("hidden"),setTimeout(autoClearCache,0);const cachedDp=localStorage.getItem("chat-dp-"+myId),showDp=src=>{$("partnerDp").src=src,$("partnerDp").classList.remove("hidden"),$("dpPlaceholder").classList.add("hidden")};showDp(cachedDp||DEFAULT_DP),presenceReady.then(()=>getDoc(P(myId))).then(snap=>{const dp=snap.data()?.dp;dp&&dp!==cachedDp&&(showDp(dp),localStorage.setItem("chat-dp-"+myId,dp))}).catch(()=>{}),window.__subChat=re=>rt(()=>{unChat?.(),re||(sweptOnce=!1),rowCache.clear(),lastRenderSig="",unChat=onValue(rquery(MSGS(),orderByChild("timestamp")),s=>{const snap=toMsgSnap(s);sweptOnce||(sweptOnce=!0,sweepSnap=s,sweepSeen().finally(()=>{sweepSnap=null})),lastLiveSnap=snap,window.__chatErrN=0,window.__rtErr=null,trimOldMessages(snap),!noMoreOlder&&olderMessages.size===0&&snap.size<PAGE_SIZE&&(noMoreOlder=!0),render(snap,!0)},e=>{console.error("Chat sync failed:",e);window.__rtErr=(e&&(e.code||e.message))||"error";const k=window.__chatErrN=(window.__chatErrN||0)+1;k>3&&fail("Chat sync failed",e);try{presenceAuth.currentUser||signInAnonymously(presenceAuth).catch(()=>{})}catch{}setTimeout(()=>{try{room&&window.__subChat(!0)}catch{}},Math.min(15e3,1500*k))})}),window.__subChat(),obRestore(),presence(),listenIncoming(),listenLogout(),listenCrash(),listenNudge()}function listenIncoming(){mainReady.then(listenIncomingNow)}let unLogout=null,logoutSince=0,unCrash=null,crashSince=0;
 function forceLogout(msg){try{msg&&alert(msg,"Session ended","info")}catch{}try{unLogout?.()}catch{}try{writePresence({online:!1,typing:!1,lastSeen:serverTimestamp()}).catch(()=>{})}catch{}try{localStorage.removeItem("whatsapp_my_id")}catch{}setTimeout(()=>location.reload(),msg?1600:300)}
 function listenLogout(){try{unLogout?.()}catch{}unLogout=null;logoutSince=nowSrv()-5e3;const r=room;mainReady.then(()=>{if(r!==room)return;unLogout=onSnapshot(D("call_state","lo_"+enc(room)),s=>{const d=s.data();d&&d.by===partnerId&&Number(d.at)>logoutSince&&forceLogout(cap(partnerId)+" has signed out, so you have been signed out as well.")},()=>{})})}
 function listenCrash(){try{unCrash?.()}catch{}unCrash=null;crashSince=nowSrv()-5e3;const r=room;mainReady.then(()=>{if(r!==room)return;unCrash=onSnapshot(D("call_state","cr_"+enc(room)),s=>{const d=s.data();d&&d.by===partnerId&&Number(d.at)>crashSince&&window.__crashSite&&window.__crashSite()},()=>{})})}
@@ -5535,6 +5535,132 @@ html.lite .mx-sheet .mx-pick:nth-child(5){animation-delay:0.12s!important}
 html.lite .mx-sheet .mx-pick:nth-child(6){animation-delay:0.15s!important}
 html.lite .mx-sheet .mx-pick:nth-child(7){animation-delay:0.18s!important}
 html.lite .mx-sheet .mx-pick:nth-child(8){animation-delay:0.21s!important}
+}
+</style>
+<style id="anim-options">
+/* Options panels + new-message typing. Only transform/opacity; skipped for reduced motion. */
+@keyframes scxWord{0%{opacity:0;transform:translate3d(0,8px,0) scale(.55)}60%{opacity:1;transform:translate3d(0,-1px,0) scale(1.12)}100%{opacity:1;transform:none}}
+.tw-w{display:inline-block}
+.tw-w.tw-l{display:inline}
+@media (prefers-reduced-motion:no-preference){
+/* message options (long-press): smooth open + close, then the rows pop in one by one */
+html.lite #actions{transition-duration:.22s,0s!important}
+html.lite #actions.hidden{transition-duration:.18s,0s!important}
+html.lite #actions>div{transition-duration:.3s,.2s!important}
+html.lite #actions.hidden>div{transition-duration:.18s,.15s!important}
+html.lite #actions>div button{transition-duration:.15s!important}
+html.lite #actions:not(.hidden)>div>button{animation:scxUp .32s cubic-bezier(.22,1,.36,1) both!important}
+html.lite #actions:not(.hidden)>div>:nth-child(2){animation-delay:.04s!important}
+html.lite #actions:not(.hidden)>div>:nth-child(3){animation-delay:.08s!important}
+html.lite #actions:not(.hidden)>div>:nth-child(4){animation-delay:.12s!important}
+html.lite #actions:not(.hidden)>div>:nth-child(5){animation-delay:.16s!important}
+html.lite #actions:not(.hidden)>div>:nth-child(6){animation-delay:.20s!important}
+html.lite #actions:not(.hidden)>div>:nth-child(7){animation-delay:.24s!important}
+html.lite #actions:not(.hidden)>div>:nth-child(8){animation-delay:.28s!important}
+html.lite #actions:not(.hidden)>div>:nth-child(9){animation-delay:.32s!important}
+html.lite #actions:not(.hidden)>div>:nth-child(10){animation-delay:.36s!important}
+/* reactions + emoji tray: emojis pop in */
+html.lite #reactionPicker:not(.hidden) .react-emoji{animation:scxPop .4s cubic-bezier(.34,1.56,.64,1) both!important}
+html.lite #reactionPicker:not(.hidden) .react-emoji:nth-child(2){animation-delay:.05s!important}
+html.lite #reactionPicker:not(.hidden) .react-emoji:nth-child(3){animation-delay:.10s!important}
+html.lite #reactionPicker:not(.hidden) .react-emoji:nth-child(4){animation-delay:.15s!important}
+html.lite #reactionPicker:not(.hidden) .react-emoji:nth-child(5){animation-delay:.20s!important}
+html.lite #reactionPicker:not(.hidden) .react-emoji:nth-child(6){animation-delay:.25s!important}
+html.lite #emojiTray:not(.hidden)>button{animation:scxPop .32s cubic-bezier(.34,1.56,.64,1) both!important}
+html.lite #emojiTray:not(.hidden)>:nth-child(2){animation-delay:.02s!important}
+html.lite #emojiTray:not(.hidden)>:nth-child(3){animation-delay:.04s!important}
+html.lite #emojiTray:not(.hidden)>:nth-child(4){animation-delay:.06s!important}
+html.lite #emojiTray:not(.hidden)>:nth-child(5){animation-delay:.08s!important}
+html.lite #emojiTray:not(.hidden)>:nth-child(6){animation-delay:.10s!important}
+html.lite #emojiTray:not(.hidden)>:nth-child(7){animation-delay:.12s!important}
+html.lite #emojiTray:not(.hidden)>:nth-child(8){animation-delay:.14s!important}
+html.lite #emojiTray:not(.hidden)>:nth-child(9){animation-delay:.16s!important}
+html.lite #emojiTray:not(.hidden)>:nth-child(n+10){animation-delay:.18s!important}
+/* call options */
+html.lite #callMenu:not(.hidden)>*{animation:scxSlide .28s cubic-bezier(.22,1,.36,1) both!important}
+html.lite #callMenu:not(.hidden)>:nth-child(2){animation-delay:.04s!important}
+html.lite #callMenu:not(.hidden)>:nth-child(3){animation-delay:.08s!important}
+html.lite #callMenu:not(.hidden)>:nth-child(4){animation-delay:.12s!important}
+html.lite #callMenu:not(.hidden)>:nth-child(5){animation-delay:.16s!important}
+html.lite #callMenu:not(.hidden)>:nth-child(6){animation-delay:.20s!important}
+/* a new incoming message gives off a few soft sparkles (like the bio swap) and a faint glow halo.
+   They live in their own fixed layer that follows the bubble, so a re-render of the message list can't wipe them. */
+@keyframes twHalo{0%{opacity:0;box-shadow:0 0 0 0 rgba(244,114,182,0)}30%{opacity:1;box-shadow:0 0 14px 2px rgba(244,114,182,.5)}100%{opacity:0;box-shadow:0 0 24px 6px rgba(244,114,182,0)}}
+.tw-layer{position:fixed;z-index:99990;pointer-events:none}
+.tw-halo{position:absolute;inset:-2px;border-radius:14px;opacity:0}
+.tw-sp{position:absolute;pointer-events:none;font-size:12px;line-height:1;opacity:0;will-change:transform,opacity}
+html.lite .tw-sp{animation-name:scxSpark!important;animation-duration:1.1s!important;animation-timing-function:ease-out!important;animation-fill-mode:both!important;animation-iteration-count:1!important}
+html.lite .tw-halo{animation:twHalo 1.2s ease-out both!important}
+}
+</style>
+<script id="msg-typing">
+(function(){
+var box=document.getElementById("messages");if(!box)return;
+try{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return}catch(e){}
+var E=["\u{1F496}","\u2728","\u{1F4AB}","\u2728","\u{1F496}"],seen={};
+/* Sparkles float up from a new incoming bubble. They sit in a fixed layer that follows the bubble
+   (looked up by message id each frame), so re-renders of the list don't remove them. */
+function sparkle(b){
+ var mid=b.dataset.mid;if(!mid||seen[mid]||document.hidden)return;seen[mid]=1;
+ try{
+  var L=document.createElement("div");L.className="tw-layer";
+  var h=document.createElement("span");h.className="tw-halo";L.appendChild(h);
+  var w=Math.max(40,b.offsetWidth),ht=Math.max(24,b.offsetHeight);
+  for(var i=0;i<5;i++){
+   var s=document.createElement("span");s.className="tw-sp";s.textContent=E[i];
+   s.style.left=(6+Math.random()*Math.max(20,w-24))+"px";
+   s.style.top=(Math.random()*.7*ht)+"px";
+   s.style.fontSize=(11+Math.round(Math.random()*4))+"px";
+   s.style.setProperty("--dx",(Math.random()*40-20)+"px");
+   s.style.animationDelay=(100+i*120)+"ms";
+   L.appendChild(s)}
+  document.body.appendChild(L);
+  var t0=Date.now(),cur=b;
+  (function track(){
+   if(Date.now()-t0>1900){L.remove();return}
+   var el=cur.isConnected?cur:box.querySelector('.bubble[data-mid="'+(window.CSS&&CSS.escape?CSS.escape(mid):mid)+'"]');
+   if(el){cur=el;var r=el.getBoundingClientRect();
+    L.style.left=r.left+"px";L.style.top=r.top+"px";L.style.width=r.width+"px";L.style.height=r.height+"px"}
+   requestAnimationFrame(track)})();
+ }catch(e){}}
+new MutationObserver(function(ms){
+ ms.forEach(function(m){Array.prototype.forEach.call(m.addedNodes,function(row){
+  if(row.nodeType!==1||!row.querySelector)return;
+  var b=row.querySelector(".bubble.received.enter");
+  if(!b)return;
+  var r=b;while(r.parentNode&&r.parentNode!==box)r=r.parentNode;
+  var k=0,x=r.nextElementSibling;
+  while(x&&k<3){k++;x=x.nextElementSibling}
+  if(k>2)return;
+  sparkle(b)})})
+}).observe(box,{childList:true});
+})();
+</script>
+<style id="anim-gaps">
+/* Animations for panels and controls that had none. "backwards" fill = after the animation the element
+   goes back to its own normal style, so positions that rely on transforms are never disturbed. */
+@media (prefers-reduced-motion:no-preference){
+/* profile photo viewer */
+html.lite #dpViewer:not(.hidden){animation:scxFade .25s ease backwards!important}
+html.lite #dpViewer:not(.hidden) #dpViewerImg{animation:scxPop .42s cubic-bezier(.34,1.3,.5,1) backwards!important}
+html.lite #dpViewer:not(.hidden) button{animation:scxFade .35s ease .12s backwards!important}
+/* status: compose + info screens, viewer controls */
+html.lite #stCompose:not(.hidden),html.lite #stInfo:not(.hidden){animation:scxUp .3s cubic-bezier(.22,1,.36,1) backwards!important}
+html.lite #stFoot:not(.hidden),html.lite #stCapShow:not(.hidden),html.lite #stReply:not(.hidden){animation:scxUp .28s cubic-bezier(.22,1,.36,1) backwards!important}
+html.lite #stOptP:not(.hidden),html.lite #stOptMy:not(.hidden){animation:scxSlide .3s cubic-bezier(.22,1,.36,1) backwards!important}
+html.lite #stOptMy:not(.hidden){animation-delay:.06s!important}
+/* call screen bits */
+html.lite #callMore:not(.hidden){animation:scxPop .28s cubic-bezier(.34,1.56,.64,1) backwards!important;transform-origin:top right}
+html.lite #flipCam:not(.hidden),html.lite #mxLock:not(.hidden){animation:scxPop .35s cubic-bezier(.34,1.56,.64,1) backwards!important}
+html.lite #tapPlay:not(.hidden),html.lite #callDuration:not(.hidden),html.lite #peerMic:not(.hidden){animation:scxFade .3s ease backwards!important}
+html.lite #mute.active,html.lite #muteAll.on{animation:scxPop .3s cubic-bezier(.34,1.56,.64,1) backwards!important}
+/* sections that open inside modals */
+html.lite #lkView:not(.hidden),html.lite #cmView:not(.hidden),html.lite #muPl:not(.hidden),html.lite #muStatus:not(.hidden),html.lite #savedThemes:not(.hidden){animation:scxUp .3s cubic-bezier(.22,1,.36,1) backwards!important}
+/* small bits: download bar, profile photo, pinned-message thumbnail */
+html.lite #appDlBar:not(.hidden){animation:scxFade .3s ease backwards!important}
+html.lite #partnerDp:not(.hidden){animation:scxFade .45s ease backwards!important}
+html.lite #pbThumb:not(.hidden){animation:scxPop .3s cubic-bezier(.34,1.56,.64,1) backwards!important}
+html.lite #netPill:not(.hidden),html.lite #callStats:not(.hidden),html.lite #netQ:not(.hidden),html.lite #replyThumbWrap:not(.hidden){animation:scxFade .3s ease backwards!important}
 }
 </style>
 </body>
