@@ -2216,7 +2216,7 @@ const img=await new Promise((res,rej)=>{const i=new Image;i.onload=()=>res(i);i.
 const w0=img.naturalWidth,h0=img.naturalHeight;if(!w0||!h0)throw new Error("Image can't be read");
 const draw=mx_=>{const k=Math.min(1,mx_/Math.max(w0,h0)),w=Math.max(1,Math.round(w0*k)),h=Math.max(1,Math.round(h0*k)),c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.imageSmoothingEnabled=!0;x.imageSmoothingQuality="high";x.drawImage(img,0,0,w,h);return{c,w,h}};
 const t=draw(240),thumb=t.c.toDataURL("image/jpeg",.6);let blob=file,w=w0,h=h0,name=file.name||"photo.jpg",mime=file.type||"image/jpeg";
-if(mime!=="image/gif"&&mime!=="image/png"){try{const k=Math.min(1,8192/Math.max(w0,h0)),W=Math.max(1,Math.round(w0*k)),H=Math.max(1,Math.round(h0*k)),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.imageSmoothingEnabled=!0;x.imageSmoothingQuality="high";try{x.filter="contrast(1.05) saturate(1.08) brightness(1.01)"}catch{}x.drawImage(img,0,0,W,H);try{x.filter="none"}catch{}
+if(!1&&mime!=="image/gif"&&mime!=="image/png"){try{const k=Math.min(1,8192/Math.max(w0,h0)),W=Math.max(1,Math.round(w0*k)),H=Math.max(1,Math.round(h0*k)),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.imageSmoothingEnabled=!0;x.imageSmoothingQuality="high";try{x.filter="contrast(1.05) saturate(1.08) brightness(1.01)"}catch{}x.drawImage(img,0,0,W,H);try{x.filter="none"}catch{}
 if(W*H<=16e6){try{const id=x.getImageData(0,0,W,H),d=id.data,sc=new Uint8ClampedArray(d),am=.25,cc=1+4*am,r=W*4;for(let y=1;y<H-1;y++){for(let i=y*r+4,en=y*r+r-4;i<en;i++){if((i&3)===3)continue;d[i]=cc*sc[i]-am*(sc[i-4]+sc[i+4]+sc[i-r]+sc[i+r])}}x.putImageData(id,0,0)}catch{}}
 const b=await new Promise(rs=>c.toBlob(rs,"image/jpeg",.97));if(b){blob=b;w=W;h=H;mime="image/jpeg";name=name.replace(/\.[^.]+$/,"")+".jpg"}}catch{}}
 return{blob,w,h,thumb,name,mime}}finally{URL.revokeObjectURL(u)}}
@@ -5845,6 +5845,16 @@ html.native-app.nx-calm.lite button:not(:disabled),
 html.native-app.nx-calm.lite [role=button]{transition:none!important}
 html.native-app.nx-calm.lite button:not(:disabled):active,
 html.native-app.nx-calm.lite [role=button]:active{scale:1}
+</style>
+
+<style id="scroll-fix">
+/* Options / sheets / popups: screen se lambe ho jaayein to andar scroll hota hai (kuch kata hua nahi rehta) */
+#actions>div,#themeModal>div,#colors>div,#unavail>div,#reactionPicker>div{max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#menu{max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px - env(safe-area-inset-top,0px));overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#callMenu{max-height:60vh;max-height:60dvh;overflow-y:auto!important;overscroll-behavior:contain}
+#stSheet>div,#commentModal>div,#linkModal>div,#bioModal>div,#musicModal>div,.mx-sheet{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.shs-box{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));overscroll-behavior:contain}
+#actions>div::-webkit-scrollbar,#menu::-webkit-scrollbar,#stSheet>div::-webkit-scrollbar,.mx-sheet::-webkit-scrollbar{width:0;height:0}
 </style>
 </body>
 </html>
