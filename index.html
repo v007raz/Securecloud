@@ -364,6 +364,66 @@ if(!touch){
 })();
 </script><title>Secure Cloud</title>
 <script>document.documentElement.classList.add("lite")</script>
+<script id="native-app-boot">
+/* Secure Cloud Android app ke andar hi chalta hai. Browser par kuch nahi badalta. */
+(function(){
+var ua=navigator.userAgent||"";
+var app=/SecureCloudApp/.test(ua)||!!window.AndroidApp||!!window.AndroidAudio;
+if(!app)return;
+var d=document.documentElement;
+d.classList.add("native-app");
+function A(fn,a){try{var o=window.AndroidApp;if(o&&typeof o[fn]==="function")return o[fn](a)}catch(e){}}
+
+/* 1) Phone ke "Remove animations" / battery saver ko app ke andar ignore karo (warna saare animations band) */
+var om=window.matchMedia;
+if(om){window.matchMedia=function(q){
+ var m=om.apply(window,arguments);
+ try{if(/prefers-reduced-motion/.test(q)){
+  var wantReduce=/reduce/.test(q)&&!/no-preference/.test(q);
+  Object.defineProperty(m,"matches",{configurable:true,get:function(){return !wantReduce}});
+ }}catch(e){}
+ return m}}
+function walk(rs){
+ for(var j=0;j<rs.length;j++){var r=rs[j];
+  try{
+   if(r.media&&/prefers-reduced-motion/.test(r.media.mediaText)){
+    r.media.mediaText=/no-preference/.test(r.media.mediaText)?"all":"not all";
+   }else if(r.cssRules&&r.cssRules.length){walk(r.cssRules)}
+  }catch(e){}
+ }}
+function fixMotion(){
+ try{for(var i=0;i<document.styleSheets.length;i++){var rs;try{rs=document.styleSheets[i].cssRules}catch(e){continue}
+  if(rs)walk(rs)}}catch(e){}}
+document.addEventListener("DOMContentLoaded",fixMotion);
+window.addEventListener("load",function(){fixMotion();setTimeout(fixMotion,1500)});
+
+/* 2) Page taiyar hote hi app ko batao (native splash tab hat-ta hai) */
+var sent=false;
+function ready(){if(sent)return;sent=true;A("ready")}
+window.addEventListener("load",function(){requestAnimationFrame(function(){setTimeout(ready,120)})});
+setTimeout(ready,4500);
+
+/* 3) Halka haptic tap-feedback (sirf click par, scroll par nahi) */
+document.addEventListener("click",function(e){
+ try{var t=e.target&&e.target.closest&&e.target.closest("button,[role=button],.mx-pick,.call-opt,.cv-btn");
+  if(t&&!t.disabled)A("haptic",false)}catch(_){}},true);
+
+/* 4) Status bar ka rang chat header ke saath badle (smooth, native taraf se animate hota hai) */
+var last="";
+function syncBars(){try{
+ var c=document.getElementById("chat");
+ var on=c&&!c.classList.contains("hidden");
+ var v=on?getComputedStyle(d).getPropertyValue("--header-mid").trim():"#be185d";
+ if(v&&v!==last){last=v;A("setStatusColor",v)}}catch(e){}}
+document.addEventListener("DOMContentLoaded",function(){
+ syncBars();
+ try{var mo=new MutationObserver(syncBars);
+  mo.observe(d,{attributes:true,attributeFilter:["style","class"]});
+  var c=document.getElementById("chat");if(c)mo.observe(c,{attributes:true,attributeFilter:["class"]})}catch(e){}
+ setInterval(syncBars,1500);
+});
+})();
+</script>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
@@ -5662,6 +5722,34 @@ html.lite #partnerDp:not(.hidden){animation:scxFade .45s ease backwards!importan
 html.lite #pbThumb:not(.hidden){animation:scxPop .3s cubic-bezier(.34,1.56,.64,1) backwards!important}
 html.lite #netPill:not(.hidden),html.lite #callStats:not(.hidden),html.lite #netQ:not(.hidden),html.lite #replyThumbWrap:not(.hidden){animation:scxFade .3s ease backwards!important}
 }
+</style>
+
+<style id="native-app-motion">
+/* Sirf app ke andar (html.native-app). Sab kuch transform / opacity / scale par: GPU par chalta hai, smooth rehta hai. */
+html.native-app{--nx-ease:cubic-bezier(.22,1,.36,1);--nx-spring:cubic-bezier(.34,1.56,.64,1)}
+html.native-app,html.native-app body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+
+/* Screen badalte waqt: neeche se halka uthkar fade-in (login, chat, call, inbox...) */
+@keyframes nxScreen{from{opacity:0;transform:translate3d(0,16px,0) scale(.985)}to{opacity:1;transform:none}}
+html.native-app.lite .screen:not(.hidden):not(#call){animation:nxScreen .42s var(--nx-ease) backwards!important}
+@keyframes nxFade{from{opacity:0}to{opacity:1}}
+html.native-app.lite #call:not(.hidden){animation:nxFade .3s ease backwards!important}
+
+/* Press feedback: "scale" property use hoti hai, isliye kisi button ke apne transform se takkar nahi hoti */
+html.native-app.lite button:not(:disabled),
+html.native-app.lite [role=button]{transition:scale .16s var(--nx-ease),opacity .2s,background-color .2s!important}
+html.native-app.lite button:not(:disabled):active,
+html.native-app.lite [role=button]:active{scale:.94}
+
+/* Photos dheere se khilti hain, achanak pop nahi hoti */
+html.native-app.lite .bubble img{animation:nxFade .35s ease backwards!important}
+
+/* Message bubble: halka spring (sent / received alag disha se) */
+@keyframes nxSent{from{opacity:0;transform:translate3d(14px,10px,0) scale(.94)}to{opacity:1;transform:none}}
+@keyframes nxRecv{from{opacity:0;transform:translate3d(-14px,10px,0) scale(.94)}to{opacity:1;transform:none}}
+html.native-app.lite #messages .bubble.enter.sent{animation:nxSent .38s var(--nx-spring) backwards!important}
+html.native-app.lite #messages .bubble.enter.received{animation:nxRecv .38s var(--nx-spring) backwards!important}
+
 </style>
 </body>
 </html>
