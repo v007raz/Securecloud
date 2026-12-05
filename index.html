@@ -1821,6 +1821,9 @@ html.lite .mx-btn>svg{animation:none!important}
 <div id="netPill" class="cv-pill hidden" role="status" aria-live="polite"></div>
 <div id="callToast" class="cv-toast" role="status" aria-live="polite"></div>
 <button id="tapPlay" type="button" class="cv-tapplay hidden">Tap to enable sound</button>
+<div id="liveChat" class="cv-ui hidden" role="dialog" aria-label="Live chat">
+<div class="lc-head" id="lcHead"><i class="lc-grab" aria-hidden="true"></i><b>Live chat</b><button id="lcClose" type="button" aria-label="Close live chat">&#10005;</button></div>
+</div>
 <div id="callBar" class="cv-bar cv-ui" role="toolbar" aria-label="Call controls">
 <div class="cv-row">
 <button id="mute" type="button" class="cv-btn" title="Mute microphone" aria-label="Mute microphone" aria-pressed="false">
@@ -1839,6 +1842,7 @@ html.lite .mx-btn>svg{animation:none!important}
 <svg class="ic-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9.5l5 5m0-5-5 5"/></svg>
 <svg class="ic-ear" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-2a9 9 0 0 1 18 0v2"/><path d="M3 13v4a2 2 0 0 0 2 2h2v-7H5a2 2 0 0 0-2 2ZM21 13v4a2 2 0 0 1-2 2h-2v-7h2a2 2 0 0 1 2 2Z"/><path d="M17 19c-.5 1.2-1.6 2-3 2h-2"/></svg>
 </button>
+<button id="lcBtn" type="button" class="cv-btn hidden" title="Live chat" aria-label="Live chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12 7.5L3.5 20.5l1.6-4.8A8.4 8.4 0 1 1 21 11.5z"/></svg><span id="lcBadge" class="hidden" aria-hidden="true"></span></button>
 <div class="cv-morewrap">
 <button id="moreBtn" type="button" class="cv-btn" title="More options" aria-label="More options" aria-haspopup="menu" aria-expanded="false">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg>
@@ -2542,22 +2546,22 @@ function toggleSpeaker(){
  routeAudio(false).catch(cvNoop).then(()=>{syncCallAudio();playRemote()});
  callToast(loudOn?"Loudspeaker on":"Earpiece on",1200)}
 const LOUD_VOLUME=1;
-let _ac=null,_ga=null,_asrc=null,_akey="",_aMuteGuard=false;
+let _ac=null,_ga=null,_cp=null,_asrc=null,_akey="",_aMuteGuard=false;const LOUD_GAIN=2.4;
 const spkDev=()=>outDevs.find(d=>/speaker/i.test(d.label||"")&&!/earpiece/i.test(d.label||""));
 function syncCallAudio(){
  const r=$("remote");if(!r)return;
  if(NATIVE){
   try{if(_ga){_ga.gain.value=0;_asrc&&_asrc.disconnect();_asrc=null;_akey=""}}catch{}
   r.muted=!!muteAll||!!_lb;r.volume=LOUD_VOLUME;return}
- const ext=!!outDevs.find(isExtOut),viaWebAudio=!!loudOn&&!ext&&!(sinkSupported&&spkDev());
+ const ext=!!outDevs.find(isExtOut),viaWebAudio=!!loudOn&&!ext&&(!(sinkSupported&&spkDev())||(typeof AudioContext!=="undefined"&&typeof AudioContext.prototype.setSinkId==="function"));
  if(!viaWebAudio){
   try{if(_ac&&_ga)_ga.gain.setTargetAtTime(0,_ac.currentTime,.02);_asrc&&_asrc.disconnect()}catch{}
   _asrc=null;_akey="";
   r.muted=!!muteAll||!!_lb||!!needUnmute;r.volume=1;return}
  try{
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw 0;
-  const target=muteAll?0:LOUD_VOLUME;
-  if(!_ac||_ac.state==="closed"){_ac=new AC({latencyHint:"interactive"});_ga=_ac.createGain();_ga.gain.value=target;_ga.connect(_ac.destination);_akey="";_asrc=null}
+  const target=muteAll?0:LOUD_GAIN;
+  if(!_ac||_ac.state==="closed"){_ac=new AC({latencyHint:"balanced"});_ga=_ac.createGain();_ga.gain.value=target;try{_cp=_ac.createDynamicsCompressor();_cp.threshold.value=-20;_cp.knee.value=12;_cp.ratio.value=10;_cp.attack.value=.003;_cp.release.value=.12;_ga.connect(_cp);_cp.connect(_ac.destination)}catch(e){_ga.connect(_ac.destination)}try{const sp=spkDev();sp&&typeof _ac.setSinkId==="function"&&_ac.setSinkId(sp.deviceId).catch(()=>{})}catch(e){}_akey="";_asrc=null}
   if(_ac.state==="suspended")_ac.resume().catch(()=>{});
   const ms=r.srcObject,tr=ms&&ms.getAudioTracks?ms.getAudioTracks():[],key=tr.map(t=>t.id).join();
   if(key!==_akey||!_asrc){try{_asrc&&_asrc.disconnect()}catch{}_asrc=null;_akey=key;if(tr.length){_asrc=_ac.createMediaStreamSource(new MediaStream(tr));_asrc.connect(_ga)}}
@@ -2877,14 +2881,14 @@ async function pollStats(){
  let kbps=null;
  if(out&&out.bytesSent!=null){if(prevOut&&now>prevOut.t)kbps=Math.round((out.bytesSent-prevOut.b)*8/(now-prevOut.t));prevOut={b:out.bytesSent,t:now}}
  const rtt=pair&&pair.currentRoundTripTime!=null?pair.currentRoundTripTime:(rin&&rin.roundTripTime!=null?rin.roundTripTime:null),
-  loss=rin&&rin.fractionLost!=null?rin.fractionLost:0,lim=out&&out.qualityLimitationReason;
- let q="good";if((rtt!=null&&rtt>.8)||loss>.15)q="poor";else if((rtt!=null&&rtt>.4)||loss>.06||lim==="bandwidth")q="fair";
+  loss=Math.max((rinV&&rinV.fractionLost)||0,(rinA&&rinA.fractionLost)||0),lim=out&&out.qualityLimitationReason;
+ let q="good";if((rtt!=null&&rtt>.8)||loss>.10)q="poor";else if((rtt!=null&&rtt>.4)||loss>.03||lim==="bandwidth")q="fair";
  setNetQuality(q);
  if(out){
   const floor=Math.max(qBase,dataSaver?3:0);
-  if(q==="poor"||lim==="cpu"){goodStreak=0;badStreak++;if(badStreak>=3&&qLevel<QLEVELS.length-1){qLevel++;badStreak=0;upNeed=Math.min(10,upNeed+2);applyLevel()}}
+  if(q==="poor"||lim==="cpu"){goodStreak=0;badStreak++;if(badStreak>=2&&qLevel<QLEVELS.length-1){qLevel++;badStreak=0;upNeed=Math.min(10,upNeed+2);applyLevel()}}
   else if(q==="good"){badStreak=0;goodStreak++;if(goodStreak>=upNeed&&qLevel>floor){qLevel--;goodStreak=0;applyLevel()}}
-  else{goodStreak=0;badStreak=0;if(lim==="bandwidth"){bwStreak++;if(bwStreak>=5&&qLevel<QLEVELS.length-1){qLevel++;bwStreak=0;upNeed=Math.min(10,upNeed+2);applyLevel()}}else bwStreak=0}
+  else{goodStreak=0;badStreak=0;if(lim==="bandwidth"||loss>.03){bwStreak++;if(bwStreak>=3&&qLevel<QLEVELS.length-1){qLevel++;bwStreak=0;upNeed=Math.min(10,upNeed+2);applyLevel()}}else bwStreak=0}
   if(qLevel<floor){qLevel=floor;applyLevel()}
   if(!videoPaused){if(q==="poor"&&qLevel>=QLEVELS.length-1){if(++maxBad>=6){videoPaused=true;pausedAt=now;maxBad=0;applyLevel();callToast("Weak network \u2014 video paused")}}else maxBad=0}
   else if(q==="good"||now-pausedAt>25e3){videoPaused=false;pausedAt=0;maxBad=0;goodStreak=0;applyLevel();callToast("Video resumed")}
@@ -2917,7 +2921,7 @@ function peer(caller,opts={}){
  let remoteStream=null;
  p.ontrack=e=>{
   if(p!==pc)return;
-  remoteStream||(remoteStream=e.streams&&e.streams[0]||new MediaStream);
+  remoteStream||(remoteStream=e.streams&&e.streams[0]||new MediaStream);if(e.track.kind==="audio"){try{if("jitterBufferTarget" in e.receiver)e.receiver.jitterBufferTarget=160}catch(_e){}}
   if(!(e.streams&&e.streams[0])&&!remoteStream.getTracks().some(t=>t.id===e.track.id))remoteStream.addTrack(e.track);
   const r=$("remote");r.srcObject!==remoteStream&&(r.srcObject=remoteStream);
   if(e.track.kind==="video"){
@@ -5856,5 +5860,118 @@ html.native-app.nx-calm.lite [role=button]:active{scale:1}
 .shs-box{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));overscroll-behavior:contain}
 #actions>div::-webkit-scrollbar,#menu::-webkit-scrollbar,#stSheet>div::-webkit-scrollbar,.mx-sheet::-webkit-scrollbar{width:0;height:0}
 </style>
+<style id="live-chat-css">
+#lcBtn{position:relative}
+#lcBtn.is-on{background:#fff;color:#0f172a;border-color:#fff}
+#lcBadge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px #05070b}
+#lcBadge.hidden{display:none!important}
+#call.lc-open{--lc-bar:calc(60px + env(safe-area-inset-bottom,0px))}
+#liveChat{position:absolute;left:0;right:0;bottom:var(--lc-bar,0px);height:min(48%,430px);z-index:7;display:flex;flex-direction:column;overflow:hidden;color:#fff;background:rgba(8,10,16,.80);border-radius:20px 20px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.45)}
+#liveChat.hidden{display:none!important}
+#call.ctl-hidden #liveChat{opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important}
+#call.lc-open .cv-bar{flex-direction:row;justify-content:center;gap:8px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px));background:rgba(5,7,11,.94)}
+#call.lc-open.ctl-hidden .cv-bar{opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important}
+#call.lc-open .cv-row{gap:7px}
+#call.lc-open .cv-btn{width:42px;height:42px}
+#call.lc-open .cv-end{min-width:0;width:42px;height:42px;padding:0}
+#call.lc-open .cv-end .endlbl{display:none}
+#call.lc-open .cv-end svg{width:20px;height:20px}
+#call.lc-typing .cv-bar{display:none!important}
+#call.lc-typing #liveChat{bottom:0;height:calc(100% - 92px)}
+#liveChat .lc-head{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;padding:14px 12px 4px 16px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#liveChat .lc-head b{font-size:14px;font-weight:700;letter-spacing:.01em}
+#liveChat .lc-grab{position:absolute;top:6px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:4px;background:rgba(255,255,255,.35)}
+#liveChat #lcClose{width:30px;height:30px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:13px;line-height:1}
+#liveChat:has(#selectBar:not(.hidden)) .lc-head{display:none}
+#liveChat #selectBar{background:#111827!important;box-shadow:none!important;padding:8px 12px!important;flex:none}
+#liveChat #messages{flex:1 1 auto;min-height:0;background:transparent!important;background-image:none!important;color:#fff!important;padding:6px 10px!important}
+#liveChat #messages:empty:before{color:rgba(255,255,255,.55)}
+#liveChat .date-sep{background:rgba(255,255,255,.14)!important;color:#e5e7eb!important;box-shadow:none!important}
+#liveChat .bubble.sent{background:rgba(255,255,255,.22)!important;color:#fff!important;box-shadow:none!important;border:0!important}
+#liveChat .bubble.received{background:rgba(0,0,0,.45)!important;color:#fff!important;box-shadow:none!important;border:1px solid rgba(255,255,255,.10)!important}
+#liveChat .bubble small.text-gray-500,#liveChat .msg-meta{color:rgba(255,255,255,.72)!important}
+#liveChat .bubble .reply-preview{background:rgba(255,255,255,.12)!important;color:#f1f5f9!important;border-left-color:rgba(255,255,255,.7)!important}
+#liveChat .linkified{color:#93c5fd!important;text-decoration-color:#93c5fd88!important}
+#liveChat #replyBox{flex:none;margin:0 8px 4px;background:rgba(255,255,255,.10)!important;border-color:rgba(255,255,255,.14)!important;border-left-color:#fff!important;color:#fff;box-shadow:none}
+#liveChat #replyBox .text-teal-700,#liveChat #replyWho{color:#fff!important}
+#liveChat #replyText,#liveChat #cancelReply{color:#cbd5e1!important}
+#liveChat #emojiTray{flex:none;background:rgba(15,18,28,.97)!important;border-top:1px solid rgba(255,255,255,.08)!important}
+#liveChat #emojiTray button:active{background:rgba(255,255,255,.12)}
+#liveChat #composer{flex:none;background:rgba(0,0,0,.38)!important;border:0!important;border-top:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important;padding:6px 8px!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#liveChat #message{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:none!important;min-height:40px;padding-top:9px;padding-bottom:9px}
+#liveChat #message::placeholder{color:rgba(255,255,255,.55)}
+#liveChat #mxAttach,#liveChat #mxCam{color:#cbd5e1!important}
+body.lc-open #actions,body.lc-open #reactionPicker,body.lc-open #mxSheet,body.lc-open #mxPrev,body.lc-open #themeModal,body.lc-open #colors{z-index:100!important}
+</style>
+<script id="live-chat-js">
+(function(){
+var $=function(i){return document.getElementById(i)};
+var call=$("call"),panel=$("liveChat"),btn=$("lcBtn"),badge=$("lcBadge"),head=$("lcHead"),closeBtn=$("lcClose");
+if(!call||!panel||!btn)return;
+/* Same chat elements (same logic) are moved into the call panel and put back afterwards. */
+var IDS=["selectBar","messages","newMsgWrap","replyBox","emojiTray","composer"];
+var marks={},moved=false,open=false,connected=false,baseline=0,kb=false,maxH=0,lastW=0;
+function recv(){var m=$("messages");return m?m.querySelectorAll(".bubble.received").length:0}
+function moveIn(){
+ if(moved)return;
+ IDS.forEach(function(id){var el=$(id);if(!el||!el.parentNode)return;var mk=document.createComment("lc:"+id);el.parentNode.insertBefore(mk,el);marks[id]=mk;panel.appendChild(el)});
+ moved=true}
+function moveOut(){
+ if(!moved)return;
+ IDS.forEach(function(id){var el=$(id),mk=marks[id];if(el&&mk&&mk.parentNode){mk.parentNode.insertBefore(el,mk)}if(mk&&mk.parentNode)mk.parentNode.removeChild(mk)});
+ marks={};moved=false}
+function toBottom(){var m=$("messages");if(m)m.scrollTop=m.scrollHeight}
+function badgeUpdate(){
+ var n=recv();if(n<baseline)baseline=n;
+ var c=(open||!connected)?0:n-baseline;
+ badge.textContent=c>9?"9+":String(c);badge.classList.toggle("hidden",c<1)}
+function openChat(){
+ if(open||!connected)return;
+ moveIn();open=true;
+ call.classList.add("lc-open");document.body.classList.add("lc-open");
+ panel.classList.remove("hidden");btn.classList.add("is-on");btn.setAttribute("aria-expanded","true");
+ call.classList.toggle("lc-typing",kb);
+ baseline=recv();badgeUpdate();
+ toBottom();requestAnimationFrame(toBottom);setTimeout(toBottom,120)}
+function closeChat(){
+ if(!open)return;
+ open=false;
+ try{var i=$("message");i&&i.blur()}catch(e){}
+ try{var t=$("emojiTray");t&&t.classList.add("hidden")}catch(e){}
+ panel.classList.add("hidden");panel.style.transform="";
+ call.classList.remove("lc-open","lc-typing");document.body.classList.remove("lc-open");
+ btn.classList.remove("is-on");btn.setAttribute("aria-expanded","false");
+ moveOut();baseline=recv();badgeUpdate()}
+btn.addEventListener("click",function(e){e.stopPropagation();open?closeChat():openChat()});
+closeBtn.addEventListener("click",function(e){e.stopPropagation();closeChat()});
+/* drag the handle down to close */
+var sy=null,dy=0;
+head.addEventListener("pointerdown",function(e){if(e.target.closest&&e.target.closest("button"))return;sy=e.clientY;dy=0;try{head.setPointerCapture(e.pointerId)}catch(x){}});
+head.addEventListener("pointermove",function(e){if(sy==null)return;dy=Math.max(0,e.clientY-sy);panel.style.transform="translateY("+dy+"px)"});
+function endDrag(){if(sy==null)return;sy=null;var close=dy>70;panel.style.transform="";dy=0;if(close)closeChat()}
+head.addEventListener("pointerup",endDrag);head.addEventListener("pointercancel",endDrag);
+/* call lifecycle: button appears once the call is connected, everything is restored when the call ends */
+new MutationObserver(function(){
+ var hidden=call.classList.contains("hidden"),live=call.classList.contains("cv-live");
+ if(hidden){if(open)closeChat();connected=false;btn.classList.add("hidden");badgeUpdate();return}
+ if(live&&!connected){connected=true;baseline=recv();btn.classList.remove("hidden");badgeUpdate()}
+}).observe(call,{attributes:true,attributeFilter:["class"]});
+/* unread badge while the panel is closed */
+var raf=0,box=$("messages");
+if(box)new MutationObserver(function(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;badgeUpdate()})}).observe(box,{childList:true});
+/* keyboard: give the panel the free space and hide the control bar while typing */
+function kbCheck(){
+ var vv=window.visualViewport;if(!vv)return;
+ if(vv.width!==lastW){lastW=vv.width;maxH=0}
+ maxH=Math.max(maxH,vv.height);
+ var k=vv.height<maxH-100;if(k===kb)return;
+ kb=k;if(!open)return;
+ var m=$("messages"),stick=m&&m.scrollHeight-m.scrollTop-m.clientHeight<150;
+ call.classList.toggle("lc-typing",kb);
+ if(stick)requestAnimationFrame(toBottom)}
+if(window.visualViewport)window.visualViewport.addEventListener("resize",kbCheck);
+kbCheck();
+})();
+</script>
 </body>
 </html>
