@@ -6366,10 +6366,15 @@ start();
 html,html:not(#_p1){scroll-behavior:auto!important}
 #messages:not(#_p1){scroll-behavior:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-anchor:none}
 @keyframes pfIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-html:not(#_p1):not(#_p2) #messages .bubble.enter:not(#_p3):not(#_p4),
-html:not(#_p1):not(#_p2) #messages .bubble.enter.sent:not(#_p3):not(#_p4),
-html:not(#_p1):not(#_p2) #messages .bubble.enter.received:not(#_p3):not(#_p4){
+html:not(#_p1):not(#_p2) #messages .bubble.enter:not(#_p3):not(#_p4){
  animation:pfIn .22s cubic-bezier(.2,.8,.2,1) backwards!important;will-change:transform,opacity}
+/* Messages: same bouncy pop as the options menu (cpPop) - outgoing from right, incoming from left */
+@keyframes pfPopSent{0%{opacity:0;transform:translate3d(12px,10px,0) scale(.9)}60%{opacity:1;transform:translate3d(0,0,0) scale(1.02)}100%{opacity:1;transform:none}}
+@keyframes pfPopRecv{0%{opacity:0;transform:translate3d(-12px,10px,0) scale(.9)}60%{opacity:1;transform:translate3d(0,0,0) scale(1.02)}100%{opacity:1;transform:none}}
+html:not(#_p1):not(#_p2) #messages .bubble.enter.sent:not(#_p3):not(#_p4){
+ transform-origin:100% 100%;animation:pfPopSent .32s cubic-bezier(.34,1.4,.5,1) backwards!important;will-change:transform,opacity}
+html:not(#_p1):not(#_p2) #messages .bubble.enter.received:not(#_p3):not(#_p4){
+ transform-origin:0 100%;animation:pfPopRecv .32s cubic-bezier(.34,1.4,.5,1) backwards!important;will-change:transform,opacity}
 #messages .bubble:not(.enter){will-change:auto}
 /* heavy blur layers over a scrolling list cause jank on phones */
 html .date-sep,html #composer,html #replyBox,html #messages .date-sep.today{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -6384,5 +6389,53 @@ button:focus,a:focus,[role=button]:focus,[tabindex]:focus,summary:focus,label:fo
 #login button:focus,#login a:focus{outline:none!important}
 @media (prefers-reduced-motion:reduce){html:not(#_p1) #messages .bubble.enter:not(#_p3){animation:none!important}}
 html.nx-calm:not(#_p1):not(#_p2) #messages .bubble.enter:not(#_p3):not(#_p4){animation:none!important}
+</style><style id="anim-everywhere">
+/* Animations everywhere: lite mode was cutting them to 0.01ms. Durations restored per element (each keeps its own keyframes). Skipped on slow phones (nx-calm). */
+@keyframes pfPopSm{0%{opacity:0;transform:scale(.8)}60%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes pfSlideUp{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+html.lite:not(.nx-calm):not(#_z) .screen:not(.hidden){animation-duration:.3s!important;animation-iteration-count:1!important}
+html.lite:not(.nx-calm):not(#_z) .modal>div,
+html.lite:not(.nx-calm):not(#_z) #unavail>div,
+html.lite:not(.nx-calm):not(#_z) #themeModal>div,
+html.lite:not(.nx-calm):not(#_z) #colors>div,
+html.lite:not(.nx-calm):not(#_z) #reactionPicker>div{animation-duration:.28s!important;animation-iteration-count:1!important}
+html.lite:not(.nx-calm):not(#_z) #linkModal>div,
+html.lite:not(.nx-calm):not(#_z) #musicModal>div,
+html.lite:not(.nx-calm):not(#_z) #bioModal>div,
+html.lite:not(.nx-calm):not(#_z) #commentModal>div,
+html.lite:not(.nx-calm):not(#_z) #stSheet>div,
+html.lite:not(.nx-calm):not(#_z) #stInfo>div,
+html.lite:not(.nx-calm):not(#_z) .mx-sheet{animation-duration:.3s!important;animation-iteration-count:1!important}
+html.lite:not(.nx-calm):not(#_z) #replyBox,
+html.lite:not(.nx-calm):not(#_z) #selectBar,
+html.lite:not(.nx-calm):not(#_z) #camOv .gp,
+html.lite:not(.nx-calm):not(#_z) #newMsgPill{animation-duration:.24s!important;animation-iteration-count:1!important}
+html.lite:not(.nx-calm):not(#_z) #bioNote,
+html.lite:not(.nx-calm):not(#_z) #mediaModal,
+html.lite:not(.nx-calm):not(#_z) #stViewer,
+html.lite:not(.nx-calm):not(#_z) #prof,
+html.lite:not(.nx-calm):not(#_z) #mvStage,
+html.lite:not(.nx-calm):not(#_z) #emptyTip{animation-duration:.28s!important;animation-iteration-count:1!important}
+html.lite:not(.nx-calm):not(#_z) #login>.login-sheet,
+html.lite:not(.nx-calm):not(#_z) #pwLogin .login-sheet{animation-duration:.45s!important;animation-iteration-count:1!important}
+html.lite:not(.nx-calm):not(#_z) .flash-msg{animation-duration:1.2s!important;animation-iteration-count:1!important}
+html.lite:not(.nx-calm):not(#_z) #messages>div.hub-flash{animation-duration:1.6s!important;animation-iteration-count:1!important}
+html.lite:not(.nx-calm):not(#_z) #emojiTray:not(.hidden){animation:pfSlideUp .22s cubic-bezier(.34,1.4,.5,1) backwards!important}
+html.lite:not(.nx-calm):not(#_z) #messages .bubble>.absolute button{animation:pfPopSm .3s cubic-bezier(.34,1.56,.64,1) backwards!important}
+html.lite:not(.nx-calm):not(#_z) .st-load:before,
+html.lite:not(.nx-calm):not(#_z) #mvSpin{animation-duration:.8s!important;animation-iteration-count:infinite!important}
+html.lite:not(.nx-calm):not(#_z) #connect.is-loading:before{animation-duration:.7s!important;animation-iteration-count:infinite!important}
+html.lite:not(.nx-calm):not(#_z) #statusDot.online,
+html.lite:not(.nx-calm):not(#_z) #accept{animation-duration:1.8s!important;animation-iteration-count:infinite!important}
+html.lite:not(.nx-calm):not(#_z) #statusDot.typing{animation-duration:1s!important;animation-iteration-count:infinite!important}
+html.lite:not(.nx-calm):not(#_z) .call-ring{animation-duration:2.6s!important;animation-iteration-count:infinite!important}
+html.lite:not(.nx-calm):not(#_z) #musicNote.playing .mn-eq i{animation-duration:.9s!important;animation-iteration-count:infinite!important}
+html.lite:not(.nx-calm):not(#_z) button,
+html.lite:not(.nx-calm):not(#_z) [role=button],
+html.lite:not(.nx-calm):not(#_z) .call-icon-btn,
+html.lite:not(.nx-calm):not(#_z) .ib-row,
+html.lite:not(.nx-calm):not(#_z) #emojiTray button,
+html.lite:not(.nx-calm):not(#_z) #msgToast{transition-duration:.18s!important}
+html.lite:not(.nx-calm):not(#_z) .ib-row:active{transform:scale(.98)}
 </style><script id="perf-blur-boot">(function(){function b(){try{var a=document.activeElement;if(a&&a!==document.body&&!/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.closest&&a.closest("#login,#app"))a.blur()}catch(e){}}window.addEventListener("load",function(){b();setTimeout(b,300)})})()</script></body>
 </html>
