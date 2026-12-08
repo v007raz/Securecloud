@@ -1404,6 +1404,7 @@ html.app-full #app:has(#chat:not(.hidden)) #emojiTray{padding-left:max(12px,calc
 html.kb-open #app{height:calc(var(--app-height,100dvh) - var(--kb-h,0px))!important}
 html.kb-open #stViewer,html.kb-open #stCompose{bottom:var(--kb-h,0px)}
 button,#chatHeader,#menu,#composer button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+</style>
 <style id="ux-fixes">#send{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#send.is-empty{background:linear-gradient(135deg,#9ca3af,#cbd5e1);box-shadow:none;opacity:.65}#netBar a{color:#fff;text-decoration:underline;text-underline-offset:2px;font-weight:800;cursor:pointer;padding:6px 4px;white-space:nowrap;-webkit-tap-highlight-color:transparent}#netBar a:active{opacity:.7}</style>
 <style id="typing-bar">
 #typingBar{display:flex;align-items:center;align-self:flex-start;flex:none;margin:0 0 1px 2px;padding:0;background:transparent!important;border:0;box-shadow:none;transform-origin:left bottom;animation:tbIn .14s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity;pointer-events:none;-webkit-user-select:none;user-select:none}
@@ -6596,7 +6597,7 @@ if(window.visualViewport){var r=0;visualViewport.addEventListener("resize",funct
 var $=function(i){return document.getElementById(i)},LS=localStorage,P="us_";
 function get(k,d){try{var v=LS.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function set(k,v){try{LS.setItem(P+k,JSON.stringify(v))}catch(e){}}
-function today(){return new Date().toISOString().slice(0,10)}
+function today(){var d=new Date(),p=function(n){return(n<10?"0":"")+n};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function hash(s){s=String(s);var h=5381,i;for(i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)+s.length.toString(36)}
 function one(k,v){var o={};o[k]=v;return o}
@@ -6618,7 +6619,7 @@ var css=el("style");css.textContent=[
 "@keyframes usUp{from{transform:translateY(40px);opacity:0}}#usBox h3{margin:18px 0 8px;font-size:15px}#usBox h3:first-child{margin-top:0}",
 ".us-row{display:flex;flex-wrap:wrap;gap:8px}.us-b{border:1px solid #fbcfe8;background:#fdf2f8;color:#9d174d;border-radius:14px;padding:10px 14px;font-weight:600;min-height:44px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}.us-b.pri{background:#be185d;color:#fff;border-color:#be185d}",
 "#usBox input,#usBox textarea{width:100%;border:1px solid #e5e7eb;border-radius:12px;padding:10px;font:inherit;margin:4px 0}",
-".us-big{font-size:22px;font-weight:700;color:#be185d}.us-li{padding:8px 10px;border-radius:12px;background:#f9fafb;margin:6px 0;font-size:13px;overflow-wrap:anywhere}.us-li small{color:#6b7280}",
+".us-big{font-size:19px;line-height:1.35;font-weight:700;color:#be185d;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.us-li{padding:8px 10px;border-radius:12px;background:#f9fafb;margin:6px 0;font-size:13px;overflow-wrap:anywhere}.us-li small{color:#6b7280}",
 ".us-hint{margin:0 0 8px;font-size:12px;color:#6b7280}",
 ".us-mem{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.us-mt{min-width:0;flex:1}",
 ".us-x{border:0;background:transparent;color:#9ca3af;font-size:16px;line-height:1;padding:2px 6px;flex-shrink:0}",
@@ -6684,19 +6685,38 @@ di.onchange=function(){var v=di.value;
  if(!commit(function(){S.since=v},{since:v?v:sy().del()})){di.value=S.since||"";return}
  set("since",v);tick()};
 box.appendChild(di);
-function tick(){var d=S.since;if(!d){since.textContent="Wo khaas din chuno jab dil mile";return}var diff=Date.now()-new Date(d+"T00:00:00");if(diff<0){since.textContent=Math.ceil(-diff/864e5)+" din baaki hain, intezaar mein hu";return}
- since.textContent=Math.floor(diff/864e5)+" din, "+Math.floor(diff%864e5/36e5)+" ghante"}
+function dhms(ms){var t=Math.floor(ms/1000);return{d:Math.floor(t/86400),h:Math.floor(t%86400/3600),m:Math.floor(t%3600/60),s:t%60}}
+function fmt(x){return x.d+" din, "+x.h+" ghante, "+x.m+" minute, "+x.s+" second"}
+function tiles(x,tail){since.textContent="";since.className="us-big us-tiles";
+ [[x.d,"din"],[x.h,"ghante"],[x.m,"minute"],[x.s,"second"]].forEach(function(p){var t=el("div","us-tile");t.appendChild(el("b",null,String(p[0])));t.appendChild(el("small",null,p[1]));since.appendChild(t)});
+ if(tail)since.appendChild(el("div","us-tail",tail))}
+function tick(){var d=S.since;if(!d){since.className="us-big";since.textContent="\u{1F495} Wo khaas din chuno jab dil mile";return}
+ var t0=new Date(d+"T00:00:00").getTime();if(isNaN(t0)){since.className="us-big";since.textContent="\u{1F495} Wo khaas din chuno jab dil mile";return}
+ var diff=Date.now()-t0;
+ if(diff<0){tiles(dhms(-diff),"baaki hain, intezaar mein hu \u{1F97A}");return}
+ tiles(dhms(diff),"saath mein, har pal \u{1F497}")}
 
 /* Ready-made messages: tap = send, long press = edit (saved for both) */
 var PRE=[
  {sec:"Dil ki baat jaan se",hint:1,items:[
-  {k:"d0",l:"\u{1F497} Tumhare khayalon mein hu",t:"\u{1F497} Tumhare khayalon mein khoya hu",pri:1,fx:function(){burst(["\u{1F497}"],1)}},
-  {k:"d1",l:"\u{1F31F} Subah bakhair jaan",t:"\u{2600}\uFE0F Subah bakhair meri jaan"},
-  {k:"d2",l:"\u{1F319} Shubh ratri jaan",t:"\u{1F319} Shubh ratri meri jaan"},
-  {k:"d3",l:"\u{1F49E} Bahut yaad aayi",t:"\u{1F49E} Tumhari bahut yaad aa rahi hai",miss:1,fx:function(){burst(["\u{1F49E}"],3)}}
+  {k:"L1",l:"\u{1F60C} Tumse baat karke sukoon milta hai. \u{1F495}",t:"\u{1F60C} Tumse baat karke sukoon milta hai. \u{1F495}",pri:1,fx:function(){burst(["\u{1F497}"],2)}},
+  {k:"L2",l:"\u{2728} Pata nahi kyun, tum special ho. \u{1F496}",t:"\u{2728} Pata nahi kyun, tum special ho. \u{1F496}",fx:function(){burst(["\u{1F497}"],2)}},
+  {k:"L3",l:"\u{1F97A} Kaash tum abhi mere paas hote. \u{1F90D}",t:"\u{1F97A} Kaash tum abhi mere paas hote. \u{1F90D}",fx:function(){burst(["\u{1F90D}"],3)}},
+  {k:"L4",l:"\u{1F60A} Tumhari smile bahut yaad aati hai. \u{1F338}",t:"\u{1F60A} Tumhari smile bahut yaad aati hai. \u{1F338}",fx:function(){burst(["\u{1F338}"],3)}},
+  {k:"L5",l:"\u{1F604} Tumse baat kabhi boring nahi lagti. \u{1F495}",t:"\u{1F604} Tumse baat kabhi boring nahi lagti. \u{1F495}",fx:function(){burst(["\u{1F497}"],2)}},
+  {k:"L6",l:"\u{1F4AC} Dil karta hai bas tumse baat karun. \u{1F497}",t:"\u{1F4AC} Dil karta hai bas tumse baat karun. \u{1F497}",fx:function(){burst(["\u{1F497}"],2)}},
+  {k:"L7",l:"\u{1F514} Tum meri favourite notification ho. \u{1F495}",t:"\u{1F514} Tum meri favourite notification ho. \u{1F495}",fx:function(){burst(["\u{1F495}"],3)}},
+  {k:"L8",l:"\u{1F4AD} Aaj bhi tum hi yaad aaye. \u{1F49E}",t:"\u{1F4AD} Aaj bhi tum hi yaad aaye. \u{1F49E}",fx:function(){burst(["\u{1F49E}"],3)}},
+  {k:"L9",l:"\u{1F308} Tum ho toh sab achha lagta hai. \u{2728}",t:"\u{1F308} Tum ho toh sab achha lagta hai. \u{2728}",fx:function(){burst(["\u{2728}"],4)}},
+  {k:"L10",l:"\u{1F494} Thoda sa miss kar raha hoon. \u{1F495}",t:"\u{1F494} Thoda sa miss kar raha hoon. \u{1F495}",miss:1,fx:function(){burst(["\u{1F49E}"],4)}},
+  {k:"L11",l:"\u{1F49E} Tumhari baatein dil chhoo jaati hain. \u{1F496}",t:"\u{1F49E} Tumhari baatein dil chhoo jaati hain. \u{1F496}",fx:function(){burst(["\u{1F496}"],3)}},
+  {k:"L12",l:"\u{1F31F} Ek tum hi kaafi ho. \u{1F497}",t:"\u{1F31F} Ek tum hi kaafi ho. \u{1F497}",fx:function(){burst(["\u{1F497}"],5)}},
+  {k:"L13",l:"\u{1F917} Tumse milne ka mann kar raha hai. \u{1F495}",t:"\u{1F917} Tumse milne ka mann kar raha hai. \u{1F495}",fx:function(){burst(["\u{1F495}"],3)}},
+  {k:"L14",l:"\u{1F9F8} Pata hai, tum bahut pyare ho. \u{1F49D}",t:"\u{1F9F8} Pata hai, tum bahut pyare ho. \u{1F49D}",fx:function(){burst(["\u{1F49D}"],4)}},
+  {k:"L15",l:"\u{1F339} Bas aise hi mere saath rehna. \u2764\uFE0F",t:"\u{1F339} Bas aise hi mere saath rehna. \u2764\uFE0F",fx:function(){burst(["\u2764\uFE0F","\u{1F495}"],10)}}
  ]},
  {sec:"Dil ka haal",items:["\u{1F60A} Tumhare saath khush hu","\u{1F970} Tumhare pyaar mein hu","\u{1F634} Tumhari god mein sona hai","\u{1F622} Tumhari kami khal rahi hai","\u{1F624} Thoda rootha hu, manao na","\u{1F917} Ek pyaari jhappi chahiye"].map(function(m,i){return{k:"h"+i,l:m,t:m}})},
- {sec:"Pyaar bhare stickers",items:["\u{1F618}","\u{1F339}","\u{1F9F8}","\u{1F36B}","\u{1F495}","\u{1F917}","\u{1F31F}"].map(function(s,i){return{k:"s"+i,l:s,t:s+s+s}})}
+ {sec:"Pyaar bhare stickers",items:["\u{1F618}","\u{1F339}","\u{1F9F8}","\u{1F36B}","\u{1F495}","\u{1F917}","\u{1F31F}"].map(function(s,i){return{k:"t"+i,l:s,t:s}})}
 ];
 function pbtn(parent,it){
  var b=el("button","us-b"+(it.pri?" pri":""));b.type="button";
@@ -6821,13 +6841,95 @@ var subT=setInterval(function(){var s=sy();if(s){clearInterval(subT);s.sub(apply
 /* ---------- Receive-side animations (only for brand-new bubbles) ---------- */
 var T0=Date.now();
 if(ms)new MutationObserver(function(list){if(Date.now()-T0<4000)return;list.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;var b=n.matches&&n.matches(".bubble")?n:n.querySelector&&n.querySelector(".bubble");if(!b||!b.classList.contains("enter"))return;var t=b.innerText||"";var rec=b.classList.contains("received");
- if(t.indexOf("\u{1F497} Tumhare khayalon")>-1){burst(["\u{1F497}"],rec?5:1);rec&&navigator.vibrate&&navigator.vibrate([20,40,20])}
+ if(t.indexOf("Bas aise hi mere saath rehna")>-1){burst(["\u2764\uFE0F","\u{1F495}"],rec?12:2);rec&&navigator.vibrate&&navigator.vibrate([20,40,20])}
+  else if(t.indexOf("Thoda sa miss kar raha hoon")>-1||t.indexOf("Kaash tum abhi mere paas")>-1)burst(["\u{1F49E}"],rec?7:1);
+  else if(rec&&/Tumse baat karke sukoon|tum special ho|Tumhari smile|boring nahi|tumse baat karun|favourite notification|tum hi yaad aaye|sab achha lagta|baatein dil chhoo|Ek tum hi kaafi|Tumse milne ka mann|tum bahut pyare/.test(t)){burst(["\u{1F497}","\u{1F495}"],5);navigator.vibrate&&navigator.vibrate(20)}
+  else if(t.indexOf("\u{1F497} Tumhare khayalon")>-1){burst(["\u{1F497}"],rec?5:1);rec&&navigator.vibrate&&navigator.vibrate([20,40,20])}
  else if(t.indexOf("\u{1F319} Shubh ratri")>-1)burst(["\u2B50","\u{1F319}","\u2728"],10);
  else if(t.indexOf("\u{2600}\uFE0F Subah bakhair")>-1)burst(["\u2600\uFE0F","\u{1F33C}"],8);
  else if(t.indexOf("\u{1F49E} Tumhari bahut yaad")>-1)burst(["\u{1F49E}"],6)})})}).observe(ms,{childList:true,subtree:true});
 /* ---------- Anniversary: petals once per day ---------- */
 var s=get("since","");if(s&&s.slice(5)===today().slice(5)&&s!==today()&&get("petal","")!==today()){set("petal",today());setTimeout(function(){burst(["\u{1F338}","\u{1F495}","\u2728"],14)},1500)}
 arm();
+})();
+</script>
+<style id="us-stylish">
+#usSheet{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:rgba(76,5,25,.5)}
+#usBox{background:linear-gradient(180deg,#fff1f6 0,#fff 220px);border-radius:30px 30px 0 0;box-shadow:0 -18px 60px rgba(190,24,93,.35);font-family:Manrope,system-ui,sans-serif;color:#4a1330}
+.us-grab:after{background:linear-gradient(90deg,#f472b6,#fb923c);width:52px}
+#usBox h3{display:flex;align-items:center;gap:8px;margin:22px 0 10px;font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#be185d}
+#usBox h3:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#f9a8d4,transparent)}
+.us-hint{color:#9d6b82!important}
+.us-big{font-size:15px}
+.us-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 10px;border-radius:22px;background:linear-gradient(135deg,#be185d,#ec4899 60%,#fb923c);box-shadow:0 12px 28px rgba(190,24,93,.38)}
+.us-tile{text-align:center;padding:10px 2px;border-radius:16px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff}
+.us-tile b{display:block;font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;text-shadow:0 2px 8px rgba(76,5,25,.35)}
+.us-tile small{display:block;margin-top:3px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffe4ef}
+.us-tail{grid-column:1/-1;text-align:center;font-size:12.5px;font-weight:700;color:#fff;margin-top:2px}
+#usBox input[type=date],#usBox input[type=text],#usBox input:not([type]),#usBox input[type=datetime-local]{border:1.5px solid #fbcfe8;background:#fff;border-radius:16px;padding:12px 14px;margin:6px 0;transition:box-shadow .2s,border-color .2s}
+#usBox input:focus,#usEdit textarea:focus{outline:0;border-color:#ec4899;box-shadow:0 0 0 4px rgba(236,72,153,.18)}
+.us-b{position:relative;border:0;border-radius:18px;padding:11px 15px;text-align:left;line-height:1.35;background:linear-gradient(135deg,#fff,#ffeef5);color:#9d174d;box-shadow:0 2px 0 #fbcfe8,0 6px 14px -6px rgba(190,24,93,.35),inset 0 0 0 1px #fbcfe8;transition:transform .15s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
+.us-b:active{transform:scale(.95);box-shadow:inset 0 0 0 1px #f472b6}
+.us-b.pri{background:linear-gradient(135deg,#be185d,#ec4899 65%,#fb923c);color:#fff;box-shadow:0 8px 20px -6px rgba(190,24,93,.55)}
+#dpHeartRows{display:none}
+.us-li{border-radius:16px;background:linear-gradient(135deg,#fff,#fff5f9);border:1px solid #fde1ec;box-shadow:0 4px 12px -8px rgba(190,24,93,.4)}
+.us-x{color:#f472b6}
+#usBox .us-row{gap:9px}
+#usEdit>div{border-radius:26px;background:linear-gradient(180deg,#fff1f6,#fff 120px)}
+#usToast{background:linear-gradient(135deg,#be185d,#ec4899);box-shadow:0 8px 22px rgba(190,24,93,.45)}
+#usFab{background:linear-gradient(135deg,#ec4899,#fb923c)!important;color:#fff!important;box-shadow:0 8px 22px rgba(190,24,93,.5)!important;animation:usBeat 1.6s ease-in-out infinite}
+@keyframes usBeat{0%,100%{transform:scale(1)}14%{transform:scale(1.14)}28%{transform:scale(1)}42%{transform:scale(1.1)}}
+#usClose{width:100%;border-radius:999px;text-align:center;background:linear-gradient(135deg,#be185d,#ec4899)!important;color:#fff!important}
+</style>
+<style id="us-sticker-css">
+#messages .bubble.us-stk{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px 8px 4px!important;min-width:64px;overflow:visible;display:flex;flex-direction:column;align-items:center}
+#messages .bubble.us-stk>div{display:flex!important;flex-direction:column;align-items:center;width:100%}
+#messages .bubble.us-stk .us-stk-e{display:block;margin:0 auto}
+#messages .bubble.us-stk .msg-spacer{display:none!important}
+#messages .bubble.us-stk .msg-meta,#messages .bubble.us-stk .msg-meta.abs,#messages .bubble.us-stk>.msg-meta{position:static!important;float:none!important;display:flex!important;align-items:center;justify-content:center;gap:4px;margin:6px 0 0!important;right:auto!important;bottom:auto!important;background:transparent!important;padding:0!important}
+#messages .bubble.us-stk .msg-meta,#messages .bubble.us-stk small{color:#6b7280!important;text-shadow:none}
+.us-stk-e{display:inline-block;font-size:2.5em;line-height:1.2;transform-origin:50% 80%;will-change:transform;filter:drop-shadow(0 6px 8px rgba(190,24,93,.25))}
+.us-stk-e.k0{--d:1.6s;animation:stkKiss 1.6s ease-in-out infinite}
+.us-stk-e.k1{--d:2.8s;animation:stkSway 2.8s ease-in-out infinite;transform-origin:50% 100%}
+.us-stk-e.k2{--d:1.2s;animation:stkBounce 1.2s cubic-bezier(.3,1.5,.5,1) infinite}
+.us-stk-e.k3{--d:1.8s;animation:stkWobble 1.8s ease-in-out infinite}
+.us-stk-e.k4{--d:1.3s;animation:stkBeat 1.3s ease-in-out infinite}
+.us-stk-e.k5{--d:1.7s;animation:stkHug 1.7s ease-in-out infinite}
+.us-stk-e.k6{--d:3.2s;animation:stkTwinkle 3.2s ease-in-out infinite}
+html.lite .us-stk-e{animation-duration:var(--d,1.6s)!important;animation-iteration-count:infinite!important}
+@keyframes stkKiss{0%,100%{transform:rotate(-8deg) scale(1)}25%{transform:rotate(8deg) scale(1.12)}50%{transform:rotate(-4deg) scale(.96)}75%{transform:rotate(6deg) scale(1.1)}}
+@keyframes stkSway{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@keyframes stkBounce{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-14px) scale(.95,1.06)}55%{transform:translateY(0) scale(1.08,.92)}}
+@keyframes stkWobble{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-12deg) scale(1.05)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg) scale(1.05)}80%{transform:rotate(4deg)}}
+@keyframes stkBeat{0%,100%{transform:scale(1)}14%{transform:scale(1.25)}28%{transform:scale(1)}42%{transform:scale(1.18)}}
+@keyframes stkHug{0%,100%{transform:scale(1,1)}50%{transform:scale(1.18,.88)}}
+@keyframes stkTwinkle{0%{transform:rotate(0) scale(1)}25%{transform:rotate(20deg) scale(1.2)}50%{transform:rotate(0) scale(.9)}75%{transform:rotate(-20deg) scale(1.2)}100%{transform:rotate(0) scale(1)}}
+</style>
+<script id="us-sticker-js">
+(function(){"use strict";
+var STK=["\u{1F618}","\u{1F339}","\u{1F9F8}","\u{1F36B}","\u{1F495}","\u{1F917}","\u{1F31F}"];
+function clean(x){return String(x||"").replace(/[\uFE0F\u200D\s]/g,"")}
+var KEYS=STK.map(clean);
+function proc(b){
+ if(!b||b.nodeType!==1||!b.classList||!b.classList.contains("bubble")||b.__stk)return;
+ var tn=null,n=0,w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT,{acceptNode:function(t){
+  var p=t.parentNode;if(p.closest&&p.closest(".msg-meta,.msg-spacer,small,.reply-preview,.msg-check,button"))return NodeFilter.FILTER_REJECT;
+  return clean(t.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+ while(w.nextNode()){n++;tn=w.currentNode}
+ if(n!==1||!tn)return;
+ var i=KEYS.indexOf(clean(tn.nodeValue));if(i<0)return;
+ if(b.querySelector("img,video,audio,.mx"))return;
+ b.__stk=1;b.classList.add("us-stk");
+ var sp=document.createElement("span");sp.className="us-stk-e k"+i;sp.textContent=tn.nodeValue.trim();
+ tn.parentNode.replaceChild(sp,tn)}
+function scan(root){if(!root||root.nodeType!==1)return;
+ if(root.classList&&root.classList.contains("bubble"))proc(root);
+ root.querySelectorAll&&root.querySelectorAll(".bubble").forEach(proc)}
+function init(){var ms=document.getElementById("messages");if(!ms)return false;
+ scan(ms);
+ new MutationObserver(function(l){l.forEach(function(m){m.addedNodes.forEach(scan)})}).observe(ms,{childList:true,subtree:true});
+ return true}
+if(!init()){var t=setInterval(function(){if(init())clearInterval(t)},300)}
 })();
 </script>
 <style id="petals-restore">html:not(#zp1):not(#zp2):not(#zp3):not(#zp4):not(#zp5):not(#zp6):not(#zp7):not(#zp8) .login-petals{display:block!important}html:not(#zp1):not(#zp2):not(#zp3):not(#zp4):not(#zp5):not(#zp6):not(#zp7):not(#zp8) .login-petals .flower{animation-name:flowerFall!important;animation-timing-function:linear!important;animation-duration:var(--dur,10s)!important;animation-delay:var(--del,0s)!important;animation-iteration-count:infinite!important}html:not(#zp1):not(#zp2):not(#zp3):not(#zp4):not(#zp5):not(#zp6):not(#zp7):not(#zp8) #login>.login-petals,html:not(#zp1):not(#zp2):not(#zp3):not(#zp4):not(#zp5):not(#zp6):not(#zp7):not(#zp8) #pwLogin>.login-petals,html:not(#zp1):not(#zp2):not(#zp3):not(#zp4):not(#zp5):not(#zp6):not(#zp7):not(#zp8) #scLock>.login-petals,html:not(#zp1):not(#zp2):not(#zp3):not(#zp4):not(#zp5):not(#zp6):not(#zp7):not(#zp8) #shutter>.login-petals{display:block!important;visibility:visible!important}@media (prefers-reduced-motion:reduce){#shutter>.login-petals{display:block!important}}</style>
