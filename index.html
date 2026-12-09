@@ -6753,7 +6753,7 @@ function pbtn(parent,it){
  parent.appendChild(b);return b}
 var dP=el("div");box.appendChild(dP);
 function drawPresets(){dP.textContent="";
- (LOVE()?PRE_NEW:PRE).forEach(function(g){
+ PRE_NEW.forEach(function(g){
   dP.appendChild(el("h3",null,g.sec));
   if(g.hint)dP.appendChild(el("p","us-hint","Kisi bhi message ko dabake rakho (long press) to edit kar sakte ho. Edit hamesha ke liye save hoga aur dono taraf dikhega."));
   var r=el("div","us-row");dP.appendChild(r);
@@ -6859,9 +6859,9 @@ var subT=setInterval(function(){var s=sy();if(s){clearInterval(subT);s.sub(apply
 /* ---------- Receive-side animations (only for brand-new bubbles) ---------- */
 var T0=Date.now();
 if(ms)new MutationObserver(function(list){if(Date.now()-T0<4000)return;list.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;var b=n.matches&&n.matches(".bubble")?n:n.querySelector&&n.querySelector(".bubble");if(!b||!b.classList.contains("enter"))return;var t=b.innerText||"";var rec=b.classList.contains("received");
- if(LOVE()&&t.indexOf("Bas aise hi mere saath rehna")>-1){burst(["\u2764\uFE0F","\u{1F495}"],rec?12:2);rec&&navigator.vibrate&&navigator.vibrate([20,40,20])}
- else if(LOVE()&&(t.indexOf("Thoda sa miss kar raha hoon")>-1||t.indexOf("Kaash tum abhi mere paas")>-1))burst(["\u{1F49E}"],rec?7:1);
- else if(LOVE()&&rec&&/Tumse baat karke sukoon|tum special ho|Tumhari smile|boring nahi|tumse baat karun|favourite notification|tum hi yaad aaye|sab achha lagta|baatein dil chhoo|Ek tum hi kaafi|Tumse milne ka mann|tum bahut pyare/.test(t)){burst(["\u{1F497}","\u{1F495}"],5);navigator.vibrate&&navigator.vibrate(20)}
+ if(t.indexOf("Bas aise hi mere saath rehna")>-1){burst(["\u2764\uFE0F","\u{1F495}"],rec?12:2);rec&&navigator.vibrate&&navigator.vibrate([20,40,20])}
+ else if((t.indexOf("Thoda sa miss kar raha hoon")>-1||t.indexOf("Kaash tum abhi mere paas")>-1))burst(["\u{1F49E}"],rec?7:1);
+ else if(rec&&/Tumse baat karke sukoon|tum special ho|Tumhari smile|boring nahi|tumse baat karun|favourite notification|tum hi yaad aaye|sab achha lagta|baatein dil chhoo|Ek tum hi kaafi|Tumse milne ka mann|tum bahut pyare/.test(t)){burst(["\u{1F497}","\u{1F495}"],5);navigator.vibrate&&navigator.vibrate(20)}
  else if(t.indexOf("\u{1F497} Tumhare khayalon")>-1){burst(["\u{1F497}"],rec?5:1);rec&&navigator.vibrate&&navigator.vibrate([20,40,20])}
  else if(t.indexOf("\u{1F319} Shubh ratri")>-1)burst(["\u2B50","\u{1F319}","\u2728"],10);
  else if(t.indexOf("\u{2600}\uFE0F Subah bakhair")>-1)burst(["\u2600\uFE0F","\u{1F33C}"],8);
@@ -7161,16 +7161,6 @@ html.lovefx.lite .us-stk-e{animation-duration:var(--d,1.6s)!important;animation-
 @keyframes stkBeat{0%,100%{transform:scale(1)}14%{transform:scale(1.25)}28%{transform:scale(1)}42%{transform:scale(1.18)}}
 @keyframes stkHug{0%,100%{transform:scale(1,1)}50%{transform:scale(1.18,.88)}}
 @keyframes stkTwinkle{0%{transform:rotate(0) scale(1)}25%{transform:rotate(20deg) scale(1.2)}50%{transform:rotate(0) scale(.9)}75%{transform:rotate(-20deg) scale(1.2)}100%{transform:rotate(0) scale(1)}}
-html.lovefx #messages .bubble.sent{border-radius:20px 20px 6px 20px;box-shadow:0 8px 18px -6px color-mix(in srgb,var(--accent,#be185d) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.42),inset 0 -10px 16px -12px rgba(0,0,0,.28)!important}
-html.lovefx #messages .bubble.received{border-radius:20px 20px 20px 6px;box-shadow:0 6px 16px -8px rgba(190,24,93,.4),inset 0 1px 0 #fff,0 0 0 1px rgba(244,114,182,.18)!important}
-html.lovefx #messages .bubble:not(.heart-pop):not(.us-stk):not(.mx-b):after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;background-repeat:no-repeat;background-size:9px,6px,8px,5px,7px;animation:bblFall 4.2s linear infinite,bblTw 1.9s ease-in-out infinite}
-html.lovefx #messages .bubble.sent:not(.heart-pop):not(.us-stk):not(.mx-b):after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E")}
-html.lovefx #messages .bubble.received:not(.heart-pop):not(.us-stk):not(.mx-b):after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f472b6' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f472b6' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f472b6' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f472b6' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f472b6' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E")}
-html.lovefx #messages>div:nth-child(3n+1) .bubble:after{animation-delay:-1.3s,-.6s!important}
-html.lovefx #messages>div:nth-child(3n+2) .bubble:after{animation-delay:-2.6s,-1.2s!important}
-html.lovefx #messages>div:nth-child(4n) .bubble:after{animation-duration:5.2s,2.3s!important}
-html.lovefx.lite #messages .bubble:not(.heart-pop):not(.us-stk):not(.mx-b):after{animation-name:bblFall,bblTw!important;animation-duration:4.2s,1.9s!important;animation-iteration-count:infinite!important}
-html.lovefx.lite #messages>div:nth-child(4n) .bubble:after{animation-duration:5.2s,2.3s!important}
 html.lovefx #usBox .us-b{overflow:hidden}
 html.lovefx #usBox .us-b:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;background-repeat:no-repeat;background-size:9px,6px,8px,5px,7px;animation:bblFall 4.2s linear infinite,bblTw 1.9s ease-in-out infinite;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f472b6' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f472b6' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f472b6' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f472b6' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f472b6' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E")}
 html.lovefx #usBox .us-b.pri:after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.6 5.5 2.7 9.4 12 12-9.3 2.6-11.4 6.5-12 12-.6-5.5-2.7-9.4-12-12C9.3 9.4 11.4 5.5 12 0z'/%3E%3C/svg%3E")}
@@ -7192,9 +7182,6 @@ html.lovefx.lite #mxMic:not(.rec-hold):not(.rec-locked){animation:romGlow 2.6s e
 html.lovefx.lite #mxMic:not(.rec-hold):not(.rec-locked):before{animation:romSpin 5s linear infinite!important}
 html.lovefx.lite #mxMic:not(.rec-hold):not(.rec-locked):after{animation:romTw 1.8s ease-in-out infinite!important}
 html.lovefx.lite #mxMic:not(.pressing) .ic-heart{animation:romBeat 1.5s ease-in-out infinite!important}
-html.lovefx #messages .bubble.sent{background-image:radial-gradient(circle at 12% 0,rgba(255,255,255,.34),transparent 46%),radial-gradient(circle at 100% 110%,rgba(251,191,36,.38),transparent 55%),var(--bubble-sent-bg,linear-gradient(135deg,#be185d,#ec4899))!important;text-shadow:0 1px 2px rgba(76,5,25,.28);letter-spacing:.1px;box-shadow:0 10px 22px -6px rgba(190,24,93,.55),0 0 18px rgba(244,114,182,.28),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -10px 16px -12px rgba(0,0,0,.3)!important}
-html.lovefx #messages .bubble.received{background-image:radial-gradient(circle at 0 0,rgba(244,114,182,.2),transparent 58%),radial-gradient(circle at 100% 100%,rgba(251,191,36,.16),transparent 55%)!important;box-shadow:0 8px 18px -8px rgba(190,24,93,.45),0 0 14px rgba(244,114,182,.18),inset 0 1px 0 #fff,0 0 0 1px rgba(244,114,182,.28)!important}
-@media (prefers-reduced-motion:no-preference){html.lovefx #messages .bubble.sent{background-size:100% 100%}}
 html.lovefx #usBox h3{font-family:"Playfair Display",Georgia,serif;font-style:italic;text-transform:none;letter-spacing:.02em;font-size:17px;color:#be185d}
 html.lovefx #usBox h3:before{content:"\2764";font-style:normal;font-size:13px;color:#ec4899;animation:romBeat 1.5s ease-in-out infinite}
 html.lovefx.lite #usBox h3:before{animation:romBeat 1.5s ease-in-out infinite!important}
@@ -7214,9 +7201,7 @@ html.lovefx #usBox h3{font-size:19px;text-shadow:0 1px 0 #fff}
 html.lovefx #usBox .us-b{transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
 html.lovefx #usBox .us-b:active{transform:scale(.94) rotate(-.6deg)}
 html.lovefx #usBox .us-b.pri{box-shadow:0 10px 24px -6px rgba(190,24,93,.6),0 0 16px rgba(244,114,182,.4),inset 0 1px 0 rgba(255,255,255,.5)}
-html.lovefx #messages .bubble.sent{border:1px solid rgba(255,255,255,.35)!important}
-html.lovefx #messages .bubble.received{border-color:rgba(244,114,182,.35)!important}
-html.lovefx #fxHearts{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+html.lovefx #fxHearts{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}
 html.lovefx .fxh{position:absolute;bottom:-40px;line-height:1;opacity:0;animation:fxRise var(--dur,14s) linear infinite;filter:drop-shadow(0 2px 4px rgba(190,24,93,.25))}
 @keyframes fxRise{0%{transform:translate(0,0) rotate(-10deg) scale(.7);opacity:0}12%{opacity:var(--o,.4)}50%{transform:translate(var(--sx,20px),-55vh) rotate(12deg) scale(1)}85%{opacity:var(--o,.4)}100%{transform:translate(calc(var(--sx,20px)*-1),-115vh) rotate(-8deg) scale(1.1);opacity:0}}
 html.lovefx.lite .fxh{animation-name:fxRise!important;animation-duration:var(--dur,14s)!important;animation-iteration-count:infinite!important}
@@ -7230,6 +7215,16 @@ html.lovefx #usSheet .us-b.pri{color:#fff!important;background:linear-gradient(1
 html.lovefx #usSheet .us-b *{color:inherit}
 html.lovefx #fxHearts{display:block}
 
+
+/* ---- page decoration (chat room) ---- */
+html.lovefx #chat{box-shadow:inset 0 0 90px rgba(244,114,182,.24),inset 0 0 0 1px rgba(255,255,255,.35)}
+html.lovefx #chatHeader{box-shadow:0 10px 26px -8px rgba(190,24,93,.5);border-bottom:2px solid transparent;border-image:linear-gradient(90deg,#f472b6,#fb923c,#fde68a,#f472b6) 1}
+html.lovefx #composer{border-top:2px solid #f9a8d4!important;box-shadow:0 -10px 24px -12px rgba(190,24,93,.4)}
+html.lovefx #message:focus{border-color:#ec4899!important;box-shadow:0 0 0 4px rgba(236,72,153,.18)!important;outline:0}
+html.lovefx #send{background:linear-gradient(135deg,#ec4899,#fb923c)!important;box-shadow:0 6px 18px rgba(190,24,93,.5),inset 0 1px rgba(255,255,255,.5)!important;animation:lvSend 2.6s ease-in-out infinite}
+html.lovefx.lite #send{animation:lvSend 2.6s ease-in-out infinite!important}
+html.lovefx #messages{scrollbar-color:rgba(236,72,153,.55) transparent}
+@keyframes lvSend{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 </style>
 <script id="lovefx-js">
 (function(){"use strict";
@@ -7267,9 +7262,11 @@ function build(){var chat=$("chat");if(!chat||$("fxHearts"))return;
   L.appendChild(h)}
  if(getComputedStyle(chat).position==="static")chat.style.position="relative";
  chat.insertBefore(L,chat.firstChild);
- var m=$("messages");if(m){if(getComputedStyle(m).position==="static")m.style.position="relative";if(!m.style.zIndex)m.style.zIndex="1"}}
+}
 /* ---- master switch ---- */
+var MSG=null,PH0="";
 function paint(){root.classList.toggle("lovefx",on);
+ var mi=$("message");if(mi){if(MSG===null){MSG=1;PH0=mi.getAttribute("placeholder")||"Message"}mi.setAttribute("placeholder",on?"Kuch pyaara likho\u2026 \u{1F495}":PH0)}
  var b=$("loveBtn");if(b)b.setAttribute("aria-checked",on?"true":"false");
  var sm=$("loveSub");if(sm)sm.textContent=(on?"On":"Off")+" \u00b7 changes on both devices live";
  if(on){build();watch()}
