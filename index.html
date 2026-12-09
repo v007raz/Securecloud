@@ -7131,7 +7131,8 @@ html.lovefx #usClose{width:100%;border-radius:999px;text-align:center;background
 .us-stk-e.k6{--d:3.2s;animation:stkTwinkle 3.2s ease-in-out infinite}
 html.lite .us-stk-e{animation-duration:var(--d,1.6s)!important;animation-iteration-count:infinite!important}
 .us-stk-e.live,html.lite .us-stk-e.live{animation:none!important;filter:none;will-change:auto;line-height:0}
-.us-stk-wrap{display:flex;align-items:center;justify-content:center;gap:2px}.us-stk-wrap.multi .us-stk-img{width:68px;height:68px}.us-stk-wrap.multi .us-stk-e{font-size:1.9em}.us-stk-img{display:block;width:96px;height:96px;object-fit:contain;pointer-events:none;-webkit-user-drag:none;user-select:none}
+#messages .bubble.us-stk .us-stk-img{width:160px!important;height:160px!important;max-width:160px!important;max-height:160px!important}#messages .bubble.us-stk .us-stk-wrap.multi .us-stk-img{width:90px!important;height:90px!important;max-width:90px!important;max-height:90px!important}
+.us-stk-wrap{display:flex;align-items:center;justify-content:center;gap:2px}.us-stk-wrap.multi .us-stk-e{font-size:1.9em}.us-stk-img{display:block;width:160px;height:160px;contain:paint;object-fit:contain;pointer-events:none;-webkit-user-drag:none;user-select:none}
 @keyframes stkKiss{0%,100%{transform:rotate(-8deg) scale(1)}25%{transform:rotate(8deg) scale(1.12)}50%{transform:rotate(-4deg) scale(.96)}75%{transform:rotate(6deg) scale(1.1)}}
 @keyframes stkSway{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
 @keyframes stkBounce{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-14px) scale(.95,1.06)}55%{transform:translateY(0) scale(1.08,.92)}}
@@ -7243,7 +7244,13 @@ function mkLive(g,txt){
  im.onerror=function(){
   if(ext==="webp"){ext="gif";load();return}
   DEAD[list[ci]]=1;ext="webp";ci++;if(ci<list.length)load()};
- load();return sp}
+ /* lag fix: image tabhi load ho jab screen par dikhe (purani chat me 512px animated webp ek saath load hone se lag hota tha) */
+ if("IntersectionObserver"in window){
+  if(!window.__stkIO)window.__stkIO=new IntersectionObserver(function(es){es.forEach(function(e){
+   if(e.isIntersecting){window.__stkIO.unobserve(e.target);var f=e.target.__go;f&&f()}})},{rootMargin:"150px"});
+  sp.__go=load;window.__stkIO.observe(sp)}
+ else load();
+ return sp}
 function proc(b){
  if(!b||b.nodeType!==1||!b.classList||!b.classList.contains("bubble")||b.__stk)return;
  var tn=null,n=0,w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT,{acceptNode:function(t){
