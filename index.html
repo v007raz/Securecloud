@@ -1115,6 +1115,14 @@ html.lite #call.ctl-hidden .cv-ui{transition:opacity .22s ease,transform .22s ea
 #call.ctl-hidden .cv-pip{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
 #call #flipCam:not(.hidden){display:flex}
 </style>
+<style id="call-torch-css">
+#call #callTorch{position:absolute;z-index:11;right:12px;top:calc(10px + env(safe-area-inset-top,0px));width:40px;height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.25);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .15s,color .15s,transform .12s}
+#call #callTorch.hidden{display:none}
+#call #callTorch:active{transform:scale(.92)}
+#call #callTorch svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#call #callTorch.on{background:#facc15;border-color:#facc15;color:#0f172a;box-shadow:0 0 14px rgba(250,204,21,.7)}
+#call #callTorch.on svg{fill:currentColor}
+</style>
 <style id="mobile-call-frame">
 #call{left:0!important;right:0!important;top:0!important;bottom:auto!important;width:100%!important;max-width:450px!important;margin:0 auto!important;height:var(--app-height,100dvh)!important;box-shadow:0 0 0 100vmax #020617,0 24px 80px #0f172a59}
 #incoming{max-width:450px;margin:0 auto}
@@ -1969,6 +1977,7 @@ document.addEventListener("DOMContentLoaded",apply);
 </div>
 <video id="local" class="cv-video cv-pip mirror" autoplay muted playsinline controlslist="nodownload noremoteplayback" disableremoteplayback oncontextmenu="return false" aria-label="Your camera preview. Drag to move, tap to swap."></video>
 <button id="muteAll" type="button" class="cv-ui" title="Mute all call sound" aria-label="Mute all call sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="mu-x" d="M17 9.5l5 5m0-5-5 5"/></svg></button>
+<button id="callTorch" type="button" class="cv-ui hidden" title="Flash light" aria-label="Flash light" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
 <div id="callTop" class="cv-top cv-ui">
 <b id="callName"></b>
 <p id="callState" role="status" aria-live="polite">Calling…</p>
@@ -2953,7 +2962,7 @@ async function routeAudio(announce){
 }
 async function refreshDevices(){
  try{const l=await navigator.mediaDevices.enumerateDevices();camCount=l.filter(d=>d.kind==="videoinput").length;outDevs=l.filter(d=>d.kind==="audiooutput")}catch{}
- updateFlipVisibility();routeAudio(true).catch(cvNoop)
+ updateFlipVisibility();updateTorchBtn();routeAudio(true).catch(cvNoop)
 }
 function updateFlipVisibility(){$("flipCam").classList.toggle("hidden",!(hasLocalVideo&&camCount>1))}
 function applyMirror(){$("local").classList.toggle("mirror",facing==="user")}
@@ -2982,10 +2991,27 @@ function prepareStream(){
  if(at){try{at.contentHint="speech"}catch{}at.applyConstraints&&at.applyConstraints({echoCancellation:{ideal:true},noiseSuppression:{ideal:true},autoGainControl:{ideal:true}}).catch(cvNoop)}
  const l=$("local");l.srcObject=vt?stream:null;applyMirror();vt&&l.play().catch(cvNoop)
 }
+let torchOn=false;
+function torchTrack(){const t=stream&&stream.getVideoTracks&&stream.getVideoTracks()[0];return t&&t.readyState==="live"?t:null}
+function torchSupported(t){try{const c=t&&t.getCapabilities?t.getCapabilities():null;return !!(c&&"torch" in c)}catch{return false}}
+function updateTorchBtn(){
+ const b=$("callTorch");if(!b)return;
+ const t=torchTrack();
+ const ok=!!(callActive&&callIsVideo&&hasLocalVideo&&t);
+ if(!ok&&torchOn){torchOn=false}
+ b.classList.toggle("hidden",!ok);b.classList.toggle("on",ok&&torchOn);b.setAttribute("aria-pressed",ok&&torchOn?"true":"false");
+ b.title=torchOn?"Turn flash light off":"Turn flash light on"}
+async function toggleCallTorch(){
+ const t=torchTrack();if(!t)return;
+ if(facing!=="environment"||!torchSupported(t)){callToast(facing!=="environment"?"Flash ke liye back camera chalu karo (flip button)":"Is camera me flash light nahi hai",2200);return}
+ const want=!torchOn;
+ try{await t.applyConstraints({advanced:[{torch:want}]});torchOn=want;callToast(want?"Flash light on":"Flash light off",900)}
+ catch(e){console.warn("torch failed",e);callToast("Flash light isn't available on this camera",1800)}
+ updateTorchBtn()}
 async function flipCamera(){
  if(flipping||!stream||!callIsVideo||!callActive)return;
  const old=stream.getVideoTracks()[0];if(!old)return;
- flipping=true;$("flipCam").disabled=true;
+ flipping=true;$("flipCam").disabled=true;torchOn=false;try{old.applyConstraints({advanced:[{torch:false}]}).catch(cvNoop)}catch{}
  const wasEnabled=old.enabled;
  const oldSettings=old.getSettings?.()||{};
  const next=facing==="user"?"environment":"user";
@@ -3022,7 +3048,7 @@ async function flipCamera(){
   const l=$("local");l.srcObject=stream;await l.play().catch(cvNoop);
   sizePip();placePip();signalMedia({cam:wasEnabled});
   callToast(next==="environment"?"Back camera":"Front camera",900);
-  refreshDevices();
+  updateTorchBtn();refreshDevices();
  }finally{
   flipping=false;$("flipCam").disabled=false;
  }
@@ -3302,7 +3328,7 @@ function setupCallScreen(video,localVideo){
  $("toggleVideo").classList.toggle("hidden",!hasLocalVideo);$("flipCam").classList.toggle("hidden",!hasLocalVideo);
  $("remote").muted=true;$("callName").textContent=cap(partnerId);
  setCallAvatar($("callAvatarImg"),$("callAvatarInitial"),partnerId);$("callAvatarWrap").classList.remove("connected");
- stopCallTimer();applyRoles();refreshDevices()
+ torchOn=false;stopCallTimer();applyRoles();refreshDevices();updateTorchBtn()
 }
 function showCallScreen(){chat.classList.add("hidden");incoming.classList.add("hidden");call.classList.remove("hidden");requestAnimationFrame(()=>{sizePip();placePip();updateFit()});camNote&&callToast(camNote,5000);camNote=""}
 async function start(video){
@@ -3393,7 +3419,7 @@ function reset(){
  try{document.fullscreenElement&&document.exitFullscreen().catch(cvNoop)}catch{}
  try{document.pictureInPictureElement&&document.exitPictureInPicture().catch(cvNoop)}catch{}
  $("callAvatarWrap").classList.remove("connected");$("callMore").classList.add("hidden");$("callStats").classList.add("hidden");$("tapPlay").classList.add("hidden");$("callToast").classList.remove("show");
- $("flipCam").disabled=false;$("local").classList.remove("mirror");$("local").classList.add("mirror");
+ $("flipCam").disabled=false;$("local").classList.remove("mirror");$("local").classList.add("mirror");torchOn=false;updateTorchBtn();
  call.classList.remove("cv-live","ctl-hidden");
  incoming.classList.add("hidden");call.classList.add("hidden");chat.classList.remove("hidden")
 }
@@ -3434,6 +3460,7 @@ function reset(){
   t.enabled=!t.enabled;cvSetBtn("toggleVideo",!t.enabled,"Turn camera off","Turn camera on");signalMedia({cam:t.enabled});if(!t.enabled&&localIsSwapped)swapVideos()
  };
  $("speaker").onclick=toggleSpeaker;$("muteAll").onclick=e=>{e.stopPropagation();toggleMuteAll()};
+ $("callTorch").onclick=()=>{toggleCallTorch().catch(cvNoop)};
  $("flipCam").onclick=()=>{flipCamera().catch(e=>{console.warn("Flip camera failed:",e);flipping=false;$("flipCam").disabled=false;callToast("Couldn't switch camera")})};
  $("moreBtn").onclick=()=>moreOpen?closeMore():openMore();
  $("end").onclick=onEndTap;
@@ -4768,7 +4795,7 @@ var $=function(i){return document.getElementById(i)};
 function init(){
  var st=$("statusText"),bar=$("typingBar"),box=$("messages");if(!st||!bar)return;
  var on=false,outT=null;
- function inChat(){var c=$("chat");return !!c&&!c.classList.contains("hidden")}
+ function inChat(){var c=$("chat");if(document.body.classList.contains("lc-open"))return true;return !!c&&!c.classList.contains("hidden")}
  function nearBottom(){return !!box&&(box.scrollHeight-box.scrollTop-box.clientHeight<160)}
  function toEnd(smooth){if(!box)return;try{box.scrollTo({top:box.scrollHeight,behavior:smooth?"smooth":"auto"})}catch(e){box.scrollTop=box.scrollHeight}}
  function place(){if(!box||box.lastElementChild===bar)return;var near=nearBottom();box.appendChild(bar);if(near&&on)requestAnimationFrame(function(){toEnd(false)})}
@@ -4783,6 +4810,7 @@ function init(){
  function upd(){setOn(/^typing/i.test((st.textContent||"").trim())&&inChat()&&!document.hidden)}   
  try{new MutationObserver(upd).observe(st,{childList:true,characterData:true,subtree:true})}catch(e){}
  var c=$("chat");if(c){try{new MutationObserver(upd).observe(c,{attributes:true,attributeFilter:["class"]})}catch(e){}}
+ try{new MutationObserver(upd).observe(document.body,{attributes:true,attributeFilter:["class"]})}catch(e){}
  document.addEventListener("visibilitychange",upd);
  upd();
 
@@ -6168,6 +6196,8 @@ html.native-app.nx-calm.lite [role=button]:active{scale:1}
 #liveChat #message{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:none!important;min-height:40px;padding-top:9px;padding-bottom:9px}
 #liveChat #message::placeholder{color:rgba(255,255,255,.55)}
 #liveChat #mxAttach,#liveChat #mxCam{color:#cbd5e1!important}
+#liveChat #typingBar .tb-bub{background:rgba(255,255,255,.16)!important;border-color:rgba(255,255,255,.14)!important;box-shadow:none!important}
+#liveChat #typingBar .tb-bub i,#liveChat #typingBar .tb-bub i:nth-child(1),#liveChat #typingBar .tb-bub i:nth-child(3){background:#fff!important}
 body.lc-open #actions,body.lc-open #reactionPicker,body.lc-open #mxSheet,body.lc-open #mxPrev,body.lc-open #themeModal,body.lc-open #colors{z-index:100!important}
 </style>
 <script id="live-chat-js">
