@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Secure Cloud">
 <meta name="format-detection" content="telephone=no">
-<meta name="call-build" content="Premium Call v8 - audio watchdog + auto-recover">
+<meta name="call-build" content="Premium Call v9 - audio watchdog + network-switch recovery; wallpaper position editor">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; manifest-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://*.firebasedatabase.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src * data: blob:; media-src * data: blob:; font-src * data:; connect-src https: wss:; frame-src https://*.firebasedatabase.app; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script id="crash-guard">
 (function(){
@@ -3130,6 +3130,19 @@ async function fixMic(){
  finally{setTimeout(()=>{micFixBusy=false},12e3)}
 }
 
+function netBack(){
+ if(!callActive||callEnded||!pc||!callId)return;
+ setTimeout(()=>{
+  if(!callActive||callEnded||!pc||!callId)return;
+  mediaStallCount=Math.min(mediaStallCount+1,2);
+  if(connectedOnce){reconnecting=true;setCallState("Reconnecting\u2026",false);refreshPill()}
+  if(amCaller)attemptIceRestart();
+  else setDoc(D("call_state",callId),{restartRequest:Date.now()},{merge:true}).catch(cvNoop)
+ },800)
+}
+window.addEventListener("online",netBack);
+try{let nt=navigator.connection&&navigator.connection.type;navigator.connection&&navigator.connection.addEventListener("change",()=>{const t=navigator.connection.type;if(t!==nt){nt=t;netBack()}})}catch{}
+
 function closePeer(){
  const o=pc;pc=null;if(!o)return;
  o.ontrack=o.onicecandidate=o.onconnectionstatechange=o.oniceconnectionstatechange=o.onsignalingstatechange=null;
@@ -5105,7 +5118,8 @@ function injectCss(){
  +"#wallEd .we-b{max-width:78%;padding:7px 10px 5px;border-radius:16px;font-size:13px;line-height:1.35;box-shadow:0 1px 2px rgba(15,23,42,.18)}"
  +"#wallEd .we-b small{display:block;text-align:right;font-size:9.5px;opacity:.75;margin-top:1px}"
  +"#wallEd .we-b.r{align-self:flex-start;border-bottom-left-radius:5px;background:var(--bubble-received-bg,#fff);color:var(--bubble-received-color,#1f2937)}"
- +"#wallEd .we-b.s{align-self:flex-end;border-bottom-right-radius:5px;background:var(--bubble-sent-bg,#be185d);color:var(--bubble-sent-color,#fff)}";
+ +"#wallEd .we-b.s{align-self:flex-end;border-bottom-right-radius:5px;background:var(--bubble-sent-bg,#be185d);color:var(--bubble-sent-color,#fff)}"
+ +"#wallEd .we-hd{position:absolute;left:0;right:0;top:0;pointer-events:none;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);color:#fff;font-size:10.5px;font-weight:600;letter-spacing:.3px;border-bottom:1px dashed rgba(255,255,255,.75)}";
  document.head.appendChild(c);
 }
 function openEditor(srcUrl,done){
@@ -5119,42 +5133,55 @@ function openEditor(srcUrl,done){
   var base=document.createElement("canvas");base.width=Math.max(1,Math.round(W*k0));base.height=Math.max(1,Math.round(H*k0));
   base.getContext("2d").drawImage(im,0,0,base.width,base.height);
   var rot=0,flip=false,src=base,zoom=1,ox=0,oy=0,br=1,co=1,sa=1,tint=true,fw=200,fh=300,dpr=1,op=st.op,pv=true;
-  var mm=document.getElementById("messages"),rc=mm&&mm.getBoundingClientRect();
+  var mm=document.getElementById("chat"),rc=mm&&mm.getBoundingClientRect(),hdr=document.getElementById("chatHeader"),hh=rc&&rc.height>50&&hdr?Math.min(.3,Math.max(0,hdr.getBoundingClientRect().height/rc.height)):0;
+  if(!(rc&&rc.width>50&&rc.height>50)){mm=document.getElementById("messages");rc=mm&&mm.getBoundingClientRect()}
   var ar=rc&&rc.width>50&&rc.height>50?rc.width/rc.height:innerWidth/innerHeight;ar=Math.min(Math.max(ar,.3),2);
   var ov=document.createElement("div");ov.id="wallEd";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Crop and edit wallpaper");
   ov.innerHTML='<div class="we-top"><button type="button" data-a="cancel" aria-label="Cancel">\u2715</button><b>Crop &amp; edit</b><button type="button" class="we-ok" data-a="done">Done</button></div>'
-  +'<div class="we-stage"><div class="we-frame"><canvas></canvas><div class="we-tint"></div><div class="we-chat"><div class="we-ds">Today</div><div class="we-b r">Hii \uD83D\uDC4B<small>10:21</small></div><div class="we-b s">How does the wallpaper look? \uD83D\uDE0D<small>10:22 \u2713\u2713</small></div><div class="we-b r">It looks great!<small>10:22</small></div></div><div class="we-grid"></div></div></div>'
-  +'<div class="we-tools"><div class="we-hint">Drag to reposition \u2022 Pinch to zoom \u2022 Use Opacity below to adjust transparency</div>'
+  +'<div class="we-stage"><div class="we-frame"><canvas></canvas><div class="we-tint"></div><div class="we-hd">Header area</div><div class="we-chat"><div class="we-ds">Today</div><div class="we-b r">Hii \uD83D\uDC4B<small>10:21</small></div><div class="we-b s">How does the wallpaper look? \uD83D\uDE0D<small>10:22 \u2713\u2713</small></div><div class="we-b r">It looks great!<small>10:22</small></div></div><div class="we-grid"></div></div></div>'
+  +'<div class="we-tools"><div class="we-hint">Drag the photo up/down/left/right \u2022 Pinch or Zoom slider (below 100% zooms out) \u2022 Use Up / Down sliders for exact position</div>'
   +'<div class="we-row"><button type="button" data-a="rl">\u27F2 Left</button><button type="button" data-a="rr">\u27F3 Right</button><button type="button" data-a="fl">\u21CB Flip</button><button type="button" data-a="pv" class="on">Chat preview</button><button type="button" data-a="tn" class="on">Transparency preview</button><button type="button" data-a="rs">Reset</button></div>'
   +'<div class="we-row" data-p="1"><button type="button" data-f="1,1,1">Original</button><button type="button" data-f="1.05,1.15,1.4">Vivid</button><button type="button" data-f="1.08,.9,.9">Soft</button><button type="button" data-f="1,1.05,0">B&amp;W</button><button type="button" data-f="1.25,1,1">Bright</button><button type="button" data-f=".75,1,1">Dim</button></div>'
-  +'<label class="we-sl"><span>Opacity</span><input type="range" data-k="o" min="5" max="100" value="22"><em></em></label><label class="we-sl"><span>Zoom</span><input type="range" data-k="z" min="100" max="500" value="100"><em></em></label>'
+  +'<label class="we-sl"><span>Up / Down</span><input type="range" data-k="y" min="-100" max="100" value="0"><em></em></label><label class="we-sl"><span>Left / Right</span><input type="range" data-k="x" min="-100" max="100" value="0"><em></em></label>'
+  +'<label class="we-sl"><span>Opacity</span><input type="range" data-k="o" min="5" max="100" value="22"><em></em></label><label class="we-sl"><span>Zoom</span><input type="range" data-k="z" min="40" max="500" value="100"><em></em></label>'
   +'<label class="we-sl"><span>Brightness</span><input type="range" data-k="b" min="50" max="150" value="100"><em></em></label>'
   +'<label class="we-sl"><span>Contrast</span><input type="range" data-k="c" min="50" max="150" value="100"><em></em></label>'
   +'<label class="we-sl"><span>Colour</span><input type="range" data-k="s" min="0" max="200" value="100"><em></em></label></div>';
   document.body.appendChild(ov);
   var stage=ov.querySelector(".we-stage"),frame=ov.querySelector(".we-frame"),cv=ov.querySelector("canvas"),ctx=cv.getContext("2d"),tn=ov.querySelector(".we-tint");
-  var chatEl=ov.querySelector(".we-chat"),gridEl=ov.querySelector(".we-grid");
-  var sl={o:ov.querySelector('[data-k="o"]'),z:ov.querySelector('[data-k="z"]'),b:ov.querySelector('[data-k="b"]'),c:ov.querySelector('[data-k="c"]'),s:ov.querySelector('[data-k="s"]')};
+  var chatEl=ov.querySelector(".we-chat"),gridEl=ov.querySelector(".we-grid"),hdEl=ov.querySelector(".we-hd");
+  var sl={o:ov.querySelector('[data-k="o"]'),z:ov.querySelector('[data-k="z"]'),b:ov.querySelector('[data-k="b"]'),c:ov.querySelector('[data-k="c"]'),s:ov.querySelector('[data-k="s"]'),y:ov.querySelector('[data-k="y"]'),x:ov.querySelector('[data-k="x"]')};
+  function rng(){var sw=src.width,sh=src.height,sc=Math.max(fw/sw,fh/sh)*zoom;return[Math.abs(sw*sc-fw)/2,Math.abs(sh*sc-fh)/2]}
   function clampOff(){
-   var sw=src.width,sh=src.height,sc=Math.max(fw/sw,fh/sh)*zoom,mx=Math.max(0,(sw*sc-fw)/2),my=Math.max(0,(sh*sc-fh)/2);
+   var r=rng(),mx=r[0],my=r[1];
    ox=Math.min(mx,Math.max(-mx,ox));oy=Math.min(my,Math.max(-my,oy));
+  }
+  var bdSrc=null,bdW=0,bdH=0,bdCv=null;
+  function backdrop(){
+   if(bdCv&&bdSrc===src&&bdW===fw&&bdH===fh)return bdCv;
+   var tw=Math.max(8,Math.round(fw/24)),th=Math.max(8,Math.round(fh/24)),t=document.createElement("canvas");t.width=tw;t.height=th;
+   var x=t.getContext("2d"),k=Math.max(tw/src.width,th/src.height);x.imageSmoothingEnabled=true;
+   x.drawImage(src,(tw-src.width*k)/2,(th-src.height*k)/2,src.width*k,src.height*k);
+   bdSrc=src;bdW=fw;bdH=fh;bdCv=t;return t;
   }
   function draw(c2,kk){
    var sw=src.width,sh=src.height,sc=Math.max(fw/sw,fh/sh)*zoom,dw=sw*sc*kk,dh=sh*sc*kk;
    c2.setTransform(1,0,0,1,0,0);c2.fillStyle="#000";c2.fillRect(0,0,fw*kk,fh*kk);
    c2.imageSmoothingEnabled=true;c2.imageSmoothingQuality="high";
+   if(dw<fw*kk-.5||dh<fh*kk-.5){c2.drawImage(backdrop(),0,0,fw*kk,fh*kk);c2.fillStyle="rgba(0,0,0,.25)";c2.fillRect(0,0,fw*kk,fh*kk)}
    c2.drawImage(src,fw*kk/2+ox*kk-dw/2,fh*kk/2+oy*kk-dh/2,dw,dh);
   }
   function labels(){
    sl.o.nextElementSibling.textContent=op+"%";sl.o.value=op;
    sl.z.nextElementSibling.textContent=Math.round(zoom*100)+"%";sl.b.nextElementSibling.textContent=Math.round(br*100)+"%";
    sl.c.nextElementSibling.textContent=Math.round(co*100)+"%";sl.s.nextElementSibling.textContent=Math.round(sa*100)+"%";
+   var rg=rng();sl.y.disabled=rg[1]<.5;sl.x.disabled=rg[0]<.5;sl.y.value=rg[1]<.5?0:Math.round(oy/rg[1]*100);sl.x.value=rg[0]<.5?0:Math.round(ox/rg[0]*100);sl.y.nextElementSibling.textContent=sl.y.value+"%";sl.x.nextElementSibling.textContent=sl.x.value+"%";
    sl.z.value=Math.round(zoom*100);sl.b.value=Math.round(br*100);sl.c.value=Math.round(co*100);sl.s.value=Math.round(sa*100);
   }
   function render(){
    clampOff();draw(ctx,dpr);
    cv.style.filter="brightness("+br+") contrast("+co+") saturate("+sa+")";
-   tn.style.background=tint?"color-mix(in srgb,var(--wall-tint,#fce7f3) "+(100-op)+"%,transparent)":"none";chatEl.hidden=!pv;gridEl.style.display=pv?"none":"";
+   tn.style.background=tint?"color-mix(in srgb,var(--wall-tint,#fce7f3) "+(100-op)+"%,transparent)":"none";chatEl.hidden=!pv;gridEl.style.display=pv?"none":"";hdEl.style.display=pv&&hh>0?"flex":"none";hdEl.style.height=(hh*100)+"%";
    labels();
   }
   function layout(){
@@ -5177,15 +5204,17 @@ function openEditor(srcUrl,done){
    if(ptrs.size===2){var a=Array.from(ptrs.values());d0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;z0=zoom}});
   frame.addEventListener("pointermove",function(e){var p=ptrs.get(e.pointerId);if(!p)return;
    if(ptrs.size===1){ox+=e.clientX-p.x;oy+=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;render()}
-   else if(ptrs.size>=2){p.x=e.clientX;p.y=e.clientY;var a=Array.from(ptrs.values()),d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);zoom=Math.min(5,Math.max(1,z0*d/d0));render()}});
+   else if(ptrs.size>=2){p.x=e.clientX;p.y=e.clientY;var a=Array.from(ptrs.values()),d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);zoom=Math.min(5,Math.max(.4,z0*d/d0));render()}});
   function up(e){ptrs.delete(e.pointerId);if(ptrs.size===1){var q=Array.from(ptrs.values())[0];if(q){q.x=q.x}}}
   frame.addEventListener("pointerup",up);frame.addEventListener("pointercancel",up);
-  frame.addEventListener("wheel",function(e){e.preventDefault();zoom=Math.min(5,Math.max(1,zoom*(e.deltaY<0?1.08:1/1.08)));render()},{passive:false});
+  frame.addEventListener("wheel",function(e){e.preventDefault();zoom=Math.min(5,Math.max(.4,zoom*(e.deltaY<0?1.08:1/1.08)));render()},{passive:false});
   sl.z.oninput=function(){zoom=sl.z.value/100;render()};
   sl.b.oninput=function(){br=sl.b.value/100;render()};
   sl.c.oninput=function(){co=sl.c.value/100;render()};
   sl.s.oninput=function(){sa=sl.s.value/100;render()};
   sl.o.oninput=function(){op=+sl.o.value;render()};
+  sl.y.oninput=function(){oy=rng()[1]*sl.y.value/100;render()};
+  sl.x.oninput=function(){ox=rng()[0]*sl.x.value/100;render()};
   function adjust(c){
    if(br===1&&co===1&&sa===1)return;
    var x=c.getContext("2d"),d=x.getImageData(0,0,c.width,c.height),p=d.data,i,r,g,b,l;
