@@ -7284,7 +7284,7 @@ function build(){var chat=$("chat");if(!chat||$("fxHearts"))return;
 /* ---- master switch ---- */
 var MSG=null,PH0="";
 function paint(){root.classList.toggle("lovefx",on);
- var mi=$("message");if(mi){if(MSG===null){MSG=1;PH0=mi.getAttribute("placeholder")||"Message"}mi.setAttribute("placeholder",on?"Kuch pyaara likho\u2026 \u{1F495}":PH0)}
+ var mi=$("message");if(mi){if(MSG===null){MSG=1;PH0=mi.getAttribute("placeholder")||"Message"}mi.setAttribute("placeholder",on?"Love\u2026 \u{1F495}":PH0)}
  var b=$("loveBtn");if(b)b.setAttribute("aria-checked",on?"true":"false");
  var sm=$("loveSub");if(sm)sm.textContent=(on?"On":"Off")+" \u00b7 changes on both devices live";
  if(on)build();
