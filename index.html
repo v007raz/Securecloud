@@ -1901,6 +1901,8 @@ document.addEventListener("DOMContentLoaded",apply);
 <button id="freshBtn" type="button" role="menuitemcheckbox" aria-checked="true"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></i><span class="mn-t"><b>Fresh start on open</b><small>Clear cache &amp; storage on every launch</small></span><i class="mn-sw"></i></button>
 <button id="clearCacheBtn" type="button" role="menuitem"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></i><span class="mn-t"><b>Clear cache &amp; reload</b><small>Clear cache &amp; storage now and reload</small></span></button>
 <button id="crashBtn" type="button" role="menuitem"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></i><span class="mn-t"><b>Crash site</b><small>Disables the app on both devices until site data is cleared</small></span></button>
+<div class="mn-sec">Safety</div>
+<button id="restrictBtn" type="button" role="menuitemcheckbox" aria-checked="true"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v5c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></i><span class="mn-t"><b>Restriction mode</b><small id="restrictSub">On · adult messages are blocked</small></span><i class="mn-sw"></i></button>
 <div class="mn-sec">Love mode</div>
 <button id="loveBtn" type="button" role="menuitemcheckbox" aria-checked="false"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.5-9C.9 8.9 2.7 5 6.3 5c2 0 3.7 1.2 5.7 3.2C14 6.2 15.7 5 17.7 5c3.6 0 5.4 3.9 3.8 7C19 16.4 12 21 12 21z"/></svg></i><span class="mn-t"><b>Love mode</b><small id="loveSub">Off · changes on both devices live</small></span><i class="mn-sw"></i></button>
 </div>
@@ -2366,7 +2368,7 @@ function openStarred(){const ms=allMsgs().filter(m=>isSaved(m)&&!(Array.isArray(
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("button");if(!t)return;const id=t.id;if(id==="searchBtn"){$("menu").classList.add("hidden");$("srchBar").classList.remove("hidden");$("srchIn").focus()}else if(id==="starBtn"){$("menu").classList.add("hidden");openStarred()}else if(id==="srchX")srchClose();else if(id==="srchUp")srchGo(-1);else if(id==="srchDn")srchGo(1);else if(id==="infoMsg"){const m=selected;$("actions").classList.add("hidden");if(!m)return;const st=m.senderId!==myId?"Received":m.status==="read"?"Read \u2714\u2714":m.status==="delivered"?"Delivered \u2714\u2714":"Sent \u2714";alert("Sent: "+tfmt(m.timestamp)+"\nStatus: "+st+(m.isEdited?"\nEdited: yes":"")+(isSaved(m)?"\nStarred: yes":"")+(isPinned(m)?"\nPinned: yes":""),"Message info","info")}});
 document.addEventListener("input",e=>{e.target&&e.target.id==="srchIn"&&srchRun()});
 let srvOff=0,srvOffReady=!1;onValue(ref(rtdb,".info/serverTimeOffset"),s=>{const v=Number(s.val());Number.isFinite(v)&&(srvOff=v,srvOffReady=!0)},()=>{});function nextTs(){const base=Date.now()+srvOff,lim=base+6e5;let mx=0;const chk=m=>{const t=Number(m&&m.timestamp)||0;t>mx&&t<=lim&&(mx=t)};try{lastLiveSnap&&lastLiveSnap.docs.forEach(d=>chk(d.data()))}catch{}try{olderMessages.forEach(chk)}catch{}try{localMessages.forEach(chk)}catch{}return Math.max(base,mx+1)}
-const MX_CHUNK=98304,MX_MAX=Infinity,MX_PAR=12,MX_LABEL={image:"Photo",video:"Video",audio:"Audio",pdf:"PDF",file:"File"};
+const MX_CHUNK=98304,MX_MAX=Infinity,MX_PAR=4,MX_LABEL={image:"Photo",video:"Video",audio:"Audio",pdf:"PDF",file:"File"};
 const mxState=new Map,mxUrls=new Map,mxMetas=new Map;
 const MX_ICON={dl:'<svg class="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>',check:'<svg class="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',retry:'<svg class="i-retry" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>',
 video:'<svg class="i-main" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>',
@@ -2374,7 +2376,9 @@ audio:'<svg class="i-main" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circl
 pdf:'<svg class="i-main" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 14h6M9 18h6"/></svg>'};
 MX_ICON.file='<svg class="i-main" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/></svg>';MX_ICON.vplay='<svg class="i-main i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';MX_ICON.pause='<svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></svg>';
 const mxT=(p,ms=12e4)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Object.assign(new Error("No connection"),{code:"timeout"})),ms))]);
-const mxRetry=async(fn,tries=3)=>{for(let k=0;;k++){try{return await mxT(rt(fn),k?9e4:6e4)}catch(e){if(k>=tries-1||navigator.onLine===!1&&k>=1)throw e;await new Promise(r=>setTimeout(r,500*(k+1)))}}};
+const mxOnline=ms=>navigator.onLine!==!1?Promise.resolve():new Promise(res=>{let t;const f=()=>{clearTimeout(t);removeEventListener("online",f);res()};t=setTimeout(f,ms);addEventListener("online",f)});
+const mxRetry=async(fn,tries=6)=>{for(let k=0;;k++){try{await mxOnline(2e4);return await mxT(rt(fn),k?9e4:6e4)}catch(e){if(k>=tries-1)throw e;await new Promise(r=>setTimeout(r,Math.min(5e3,600*(k+1)*(k+1))))}}};
+const mxRun=async(go,reset,ctl,tries=3)=>{for(let a=0;;a++){try{return await go()}catch(e){if(ctl.cancel||a>=tries-1||/No longer available|missing chunk|too large/i.test(e&&e.message||""))throw e;await new Promise(r=>setTimeout(r,1500*(a+1)));if(ctl.cancel)return;reset()}}};
 const mxPath=id=>"media/"+enc(room)+"/"+id;
 const mxSafeMime=md=>{const t=String(md.mime||"").toLowerCase(),k=md.kind;return k==="pdf"?"application/pdf":((k==="image"&&/^image\//.test(t)&&!/svg/.test(t))||(k==="video"&&/^video\//.test(t))||(k==="audio"&&/^audio\//.test(t)))?t:"application/octet-stream"};
 const mxFmt=n=>n<1024?n+" B":n<1048576?Math.round(n/1024)+" KB":(n/1048576).toFixed(1)+" MB";
@@ -2452,17 +2456,21 @@ async function mxUpload(id){const st=mxState.get(id);if(!st||!st.blob)return;con
 st.state="up";st.dir="up";st.pct=0;st.a=0;st.b=blob.size;st.err="";st.fin=!1;st.ctl={cancel:!1};const ctl=st.ctl;mxSync(id);rerenderMessages();
 let next=0,sent=0;st.done=st.done||new Set;st.done.forEach(i=>{sent+=Math.min(blob.size,(i+1)*MX_CHUNK)-i*MX_CHUNK});st.a=sent;st.pct=Math.min(99,Math.floor(sent/blob.size*100));
 const worker=async()=>{for(;;){if(ctl.cancel)return;const i=next++;if(i>=n)return;if(st.done.has(i))continue;const part=blob.slice(i*MX_CHUNK,Math.min(blob.size,(i+1)*MX_CHUNK)),b64=await mxToB64(part);if(ctl.cancel)return;await mxRetry(()=>set(ref(rtdb,path+"/"+i),b64));st.done.add(i);sent+=part.size;st.a=sent;st.pct=Math.min(99,Math.floor(sent/blob.size*100));mxSync(id)}};
-try{if(navigator.onLine===!1)throw new Error("No connection");await Promise.all(Array.from({length:Math.min(MX_PAR,n)},worker));if(ctl.cancel)return;
+try{await mxOnline(15e3);if(navigator.onLine===!1)throw new Error("No connection");await mxRun(()=>Promise.all(Array.from({length:Math.min(MX_PAR,n)},worker)),()=>{next=0},ctl);if(ctl.cancel)return;
 st.fin=!0;st.pct=100;st.a=blob.size;mxSync(id);
 await mxRetry(()=>set(ref(rtdb,mpath),clean(d)));
 localMessages.delete(id);st.state="done";mxSync(id);mxFade(id,st)}
 catch(e){if(ctl.cancel)return;ctl.cancel=!0;st.fin=!1;st.state="error";st.err=mxErr(e);mxSync(id);console.error("Media upload failed",e)}}
+const mxParts=new Map;
 async function mxDownload(m){const id=m.id,md=m.media,n=md.chunks;if(!n)return;let st=mxState.get(id);if(st&&(st.state==="down"||st.state==="up"||st.state==="prep"))return;
-st={state:"down",dir:"down",pct:0,a:0,b:md.size,ctl:{cancel:!1}};mxState.set(id,st);mxSync(id);
-const ctl=st.ctl,path=mxPath(id),parts=new Array(n);let next=0,got=0;
-const worker=async()=>{for(;;){if(ctl.cancel)return;const i=next++;if(i>=n)return;const snap=await mxRetry(()=>get(ref(rtdb,path+"/"+i)));if(ctl.cancel)return;const v=snap.val();if(typeof v!=="string")throw new Error("No longer available");const u8=mxFromB64(v);parts[i]=u8;got+=u8.length;st.a=got;st.pct=Math.min(99,Math.floor(got/md.size*100));mxSync(id)}};
-try{if(navigator.onLine===!1)throw new Error("No connection");await Promise.all(Array.from({length:Math.min(MX_PAR,n)},worker));if(ctl.cancel)return;
-mxUrls.set(id,URL.createObjectURL(new Blob(parts,{type:mxSafeMime(md)})));st.state="done";st.pct=100;st.a=md.size;mxSync(id);rerenderMessages();mxFade(id,st)}
+st={state:"down",dir:"down",pct:0,a:0,b:md.size,ctl:{cancel:!1}};mxState.set(id,st);
+let pk=mxParts.get(id);if(!pk||pk.parts.length!==n){pk={parts:new Array(n),got:0};mxParts.set(id,pk)}
+const parts=pk.parts;st.a=pk.got;st.pct=Math.min(99,Math.floor(pk.got/md.size*100));mxSync(id);
+const ctl=st.ctl,path=mxPath(id);let next=0;
+const worker=async()=>{for(;;){if(ctl.cancel)return;const i=next++;if(i>=n)return;if(parts[i])continue;const snap=await mxRetry(()=>get(ref(rtdb,path+"/"+i)));if(ctl.cancel)return;const v=snap.val();if(typeof v!=="string")throw new Error("No longer available");if(parts[i])continue;const u8=mxFromB64(v);parts[i]=u8;pk.got+=u8.length;st.a=pk.got;st.pct=Math.min(99,Math.floor(pk.got/md.size*100));mxSync(id)}};
+try{await mxOnline(15e3);if(navigator.onLine===!1)throw new Error("No connection");await mxRun(()=>Promise.all(Array.from({length:Math.min(MX_PAR,n)},worker)),()=>{next=0},ctl);if(ctl.cancel)return;
+for(let i=0;i<n;i++)if(!parts[i])throw new Error("Incomplete download");
+mxUrls.set(id,URL.createObjectURL(new Blob(parts,{type:mxSafeMime(md)})));mxParts.delete(id);st.state="done";st.pct=100;st.a=md.size;mxSync(id);rerenderMessages();mxFade(id,st)}
 catch(e){if(ctl.cancel)return;ctl.cancel=!0;st.state="error";st.err=mxErr(e);mxSync(id);console.warn("Media download failed",e)}}
 function mxCancel(m){const id=m.id,st=mxState.get(id);if(!st||st.fin)return;st.ctl&&(st.ctl.cancel=!0);
 if(st.dir==="up"){localMessages.delete(id);const u=mxUrls.get(id);u&&URL.revokeObjectURL(u);mxUrls.delete(id);mxState.delete(id);const cp=mxPath(id),wipe=()=>rt(()=>set(ref(rtdb,cp),null)).catch(()=>{});wipe();setTimeout(wipe,4e3);rerenderMessages()}
@@ -3580,7 +3588,7 @@ const hit=await idb.get(it.id);
 if(hit instanceof Blob){const u=URL.createObjectURL(hit);cache.set(it.id,u);return u}
 let done=0;
 const one=i=>it.r?mxRetry(()=>get(ref(rtdb,stPath(it.id)+"/"+i))).then(async sn=>{const v=sn.val();if(typeof v!=="string")throw new Error("missing chunk");return b64blob(v,it.m)}):tr(()=>presenceReady.then(()=>getDoc(SD(it.id,i)))).then(d=>b64blob(d.data()?.d||"",it.m));
-const parts=new Array(it.n);let nx=0;await Promise.all(Array.from({length:Math.min(MX_PAR,it.n)},async()=>{for(;;){const i=nx++;if(i>=it.n)return;parts[i]=await one(i);done++;rec.subs.forEach(f=>{try{f(done/it.n)}catch{}})}}));
+const parts=new Array(it.n);let nx=0;await mxRun(()=>Promise.all(Array.from({length:Math.min(MX_PAR,it.n)},async()=>{for(;;){const i=nx++;if(i>=it.n)return;if(parts[i])continue;parts[i]=await one(i);done++;rec.subs.forEach(f=>{try{f(done/it.n)}catch{}})}})),()=>{nx=0},{cancel:!1});
 const blob=new Blob(parts,{type:it.m}),u=URL.createObjectURL(blob);
 cache.set(it.id,u);idb.set(it.id,blob);return u
 })().finally(()=>inflight.delete(it.id));
@@ -3593,7 +3601,7 @@ if(!window.__pfIdle){window.__pfIdle=1;(window.requestIdleCallback||(f=>setTimeo
 [...pItems.filter(x=>!isSeenP(x)),...pItems.filter(isSeenP),...myItems].forEach(it=>{
 if(cache.has(it.id)||inflight.has(it.id)||queued.has(it.id)||failed.has(it.id))return;
 queued.add(it.id);
-pfChain=pfChain.then(()=>media(it)).catch(()=>failed.add(it.id)).then(()=>queued.delete(it.id))})}
+pfChain=pfChain.then(()=>media(it)).catch(()=>{failed.add(it.id);const c=window.__pfFail=window.__pfFail||{};c[it.id]=(c[it.id]||0)+1;c[it.id]<4&&setTimeout(()=>{failed.delete(it.id);try{prefetch()}catch{}},45e3*c[it.id])}).then(()=>queued.delete(it.id))})}
 function prune(){
 if(!gotMy||!gotP||Date.now()-lastPrune<6e4)return;lastPrune=Date.now();
 const live=new Set([...Object.keys(myRaw),...Object.keys(pRaw)]);
@@ -3608,7 +3616,7 @@ async function show(i){clr();if(!vs)return;if(i<0)i=0;if(i>=vs.items.length)retu
 g("stBars").innerHTML=vs.items.map((_,k)=>'<i><b style="width:'+(k<i?100:0)+'%"></b></i>').join("");
 g("stTime").textContent=fmt(it.ts);const cp=g("stCapShow");cp.textContent=it.c||"";cp.classList.toggle("hidden",!it.c);
 foot();
-stage.innerHTML='<div class="st-load">Loading…</div>';let url;try{url=await media(it,p=>{if(it.n>1&&vs&&vs.tok===tok){const l=stage.querySelector(".st-load");l&&(l.textContent="Loading\u2026 "+Math.round(p*100)+"%")}})}catch(e){if(vs&&vs.tok===tok){stage.innerHTML='<div class="st-load">Unable to load this status</div>';const _d=stage.firstChild;_d&&(_d.textContent="Unable to load this status ("+String(e&&(e.code||e.message)||e).slice(0,60)+")")}return}
+stage.innerHTML='<div class="st-load">Loading…</div>';let url;try{url=await media(it,p=>{if(it.n>1&&vs&&vs.tok===tok){const l=stage.querySelector(".st-load");l&&(l.textContent="Loading\u2026 "+Math.round(p*100)+"%")}})}catch(e){if(vs&&vs.tok===tok){stage.innerHTML='<div class="st-load">Unable to load this status</div>';const _d=stage.firstChild;_d&&(_d.textContent="Unable to load this status ("+String(e&&(e.code||e.message)||e).slice(0,60)+") \u2014 tap to retry",_d.style.cursor="pointer",_d.onclick=()=>show(i))}return}
 if(!vs||vs.tok!==tok)return;stage.innerHTML="";
 if(!vs.own&&!isSeenP(it)){localStorage.setItem("stseen_"+it.id,"1");itemW(vs.owner,it.id,{seen:{[enc(myId)]:Date.now()}}).catch(()=>{});ui()}
 if(it.t==="video"){const v=document.createElement("video");v.preload="auto";v.setAttribute("playsinline","");v.onerror=()=>{vs&&vs.tok===tok&&(stage.innerHTML='<div class="st-load">Unable to play this status</div>')};v.src=url;v.autoplay=!0;v.playsInline=!0;v.ontimeupdate=()=>v.duration&&fill(i,v.currentTime/v.duration);v.onended=()=>vs&&vs.tok===tok&&show(i+1);stage.appendChild(v);v.play().catch(()=>{v.muted=!0;v.play().catch(()=>{})})}
@@ -6264,16 +6272,22 @@ new MutationObserver(function(){
 var raf=0,box=$("messages");
 if(box)new MutationObserver(function(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;badgeUpdate()})}).observe(box,{childList:true});
 /* keyboard: give the panel the free space and hide the control bar while typing */
+function kbPos(){var vv=window.visualViewport;try{call.style.setProperty("--lc-top",(vv&&vv.offsetTop>0?Math.round(vv.offsetTop):0)+"px")}catch(e){}}
 function kbCheck(){
- var vv=window.visualViewport;if(!vv)return;
- if(vv.width!==lastW){lastW=vv.width;maxH=0}
- maxH=Math.max(maxH,vv.height);
- var k=vv.height<maxH-100;if(k===kb)return;
+ var vv=window.visualViewport,k=document.documentElement.classList.contains("kb-open");
+ if(vv){if(vv.width!==lastW){lastW=vv.width;maxH=0}
+  maxH=Math.max(maxH,vv.height);
+  if(vv.height<maxH-100)k=true}
+ kbPos();
+ if(k===kb)return;
  kb=k;if(!open)return;
  var m=$("messages"),stick=m&&m.scrollHeight-m.scrollTop-m.clientHeight<150;
  call.classList.toggle("lc-typing",kb);
- if(stick)requestAnimationFrame(toBottom)}
-if(window.visualViewport)window.visualViewport.addEventListener("resize",kbCheck);
+ requestAnimationFrame(function(){if(stick||kb)toBottom()})}
+if(window.visualViewport){window.visualViewport.addEventListener("resize",kbCheck);window.visualViewport.addEventListener("scroll",kbPos)}
+try{new MutationObserver(kbCheck).observe(document.documentElement,{attributes:true,attributeFilter:["class"]})}catch(e){}
+/* typing into the live-chat box: keep the newest messages + the box visible */
+document.addEventListener("focusin",function(e){if(open&&e.target&&e.target.id==="message"){setTimeout(function(){kbCheck();toBottom()},350)}});
 kbCheck();
 })();
 </script>
@@ -7515,5 +7529,203 @@ window.__sendBlastTest=play;
 })();
 </script>
 
+<style id="lc-kb-fix">
+/* live chat: panel always sits ABOVE the keyboard (visible area), with messages + message box */
+#call.lc-typing{top:var(--lc-top,0px)!important}
+html.kb-open #call{height:calc(var(--app-height,100dvh) - var(--kb-h,0px))!important}
+#call.lc-typing #liveChat{bottom:0!important;height:calc(100% - min(92px,22%))!important}
+#call.lc-typing #liveChat #messages{flex:1 1 auto;min-height:60px}
+#call.lc-typing #liveChat #composer{flex:none}
+</style>
+<script id="restriction-mode-js">
+(function(){"use strict";
+var $=function(i){return document.getElementById(i)};
+var KEY="restrict";
+var st={on:true,req:null};            /* on = filter active | req: null | "me" | "partner" */
+var MY=null,notes=[];
+
+/* ================= WORD FILTER ================= */
+function norm(s){s=String(s==null?"":s);
+ try{s=s.normalize("NFKD").replace(/[\u0300-\u036f]/g,"")}catch(e){}
+ return s.toLowerCase().replace(/[\u200b-\u200f\u2060\ufeff\u00ad]/g,"")}
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
+
+/* clearly adult words: matched anywhere inside text */
+var SUB=["porn","xvideos","xnxx","xhamster","redtube","onlyfans","nsfw","blowjob","blow job","handjob","hand job",
+"masturbat","orgasm","fuck","motherfuck","pussy","whore","erotic","gangbang","creampie","cumshot","threesome","foursome",
+"intercourse","foreplay","clitoris","vagina","penis","scrotum","ejaculat","bdsm","striptease","boobs","titties","nipple",
+"nudes","nudity","hentai","dildo","jerk off","jack off","wet dream","one night stand","phone sex","video sex","send nude",
+"lingerie","brassiere",
+"bhosd","bhosad","chod","chood","chudai","chudaai","chudwa","chudna","chudta","chudti","chudasi","chaddi","chaddhi",
+"lauda","lavda","lawda","sambhog","balatkar","kaamuk","tharki"];
+/* short / risky words: matched only as a whole word */
+var TOK=["sex","sexy","sexting","sext","sexual","sexually","seks","xxx","nude","naked","tits","boob","dick","dicks","cock","cocks",
+"anal","anus","cum","cumming","cums","jizz","semen","wank","wanker","fap","fapping","boner","horny","slut","sluts","slutty",
+"cunt","cunts","orgy","hookup","hookups","kinky","milf","rape","raped","raping","rapist","molest","molested","pedo","paedo","incest",
+"fck","fuk","fuking","fukin","phuck","bra","bras","braa","bhra","panty","panties","thong",
+"lund","lunds","lundu","lundoo","loda","lodu","gand","gaand","randi","raand","rndi","bhosda","bhosdi","bhosdike","bhosadi","bhosdika",
+"nanga","nangi","nangapan","kamuk","kamukta","hawas","hawash","tharak","chuchi","chuchiyan","chuchhi"];
+/* Latin words that block when they START with this (chut / choot family) */
+var PFX=["chut","choot"],PXC=["chutn","chute","chutz","chutt"];
+/* Devanagari: anywhere inside a word */
+var DSUB=["चोद","चुद","चूत","चुत","भोसड","बलात्कार","संभोग","कामुक","पोर्न","पॉर्न","सेक्स","सैक्स","चड्डी","चड्ढी","चूची","चुच्ची","चुचि","चूचे","नग्न","हवस","निप्पल","बूब्स","बुब्स","वेश्या"];
+/* Devanagari: word starts with */
+var DPFX=["लंड","लन्ड","लण्ड","लौड़ा","लौडा","लवड़ा","लवडा","गांड","गाँड","गान्ड","गाण्ड","रंडी","रण्डी","रांड","नंगा","नंगी","नंगे","पैंटी","पेंटी"];
+var DXC=["लंडन","गांडीव"];
+/* Devanagari: whole word only */
+var DEX=["ब्रा","ब्रे"];
+
+var SUBN=SUB.map(norm);
+var SUBRE=new RegExp(SUBN.map(esc).join("|"));
+var TOKSET={};TOK.forEach(function(w){TOKSET[norm(w)]=1});
+var DEXSET={};DEX.forEach(function(w){DEXSET[norm(w)]=1});
+var DSUBN=DSUB.map(norm),DPFXN=DPFX.map(norm),DXCN=DXC.map(norm);
+var LEET={"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t","@":"a","$":"s","!":"i","+":"t"};
+function sw(k,l){for(var i=0;i<l.length;i++)if(k.indexOf(l[i])===0)return true;return false}
+
+function hit(v){
+ v=v.replace(/psychod/g,"psyco");
+ if(SUBRE.test(v))return true;
+ var t=v.split(/[^a-z0-9\u0900-\u097f]+/);
+ for(var i=0;i<t.length;i++){var k=t[i];if(!k)continue;
+  if(TOKSET[k])return true;
+  if(/[\u0900-\u097f]/.test(k)){
+   if(DEXSET[k])return true;
+   for(var j=0;j<DSUBN.length;j++)if(k.indexOf(DSUBN[j])>-1)return true;
+   if(!sw(k,DXCN)&&sw(k,DPFXN))return true;
+  }else if(sw(k,PFX)&&!sw(k,PXC))return true}
+ return false}
+
+function variants(text){
+ var a=norm(text).replace(/\s+/g," "),out=[a];
+ var lt=a.replace(/[0134578@$!+]/g,function(c){return LEET[c]||c});out.push(lt);
+ [a,lt].forEach(function(x){
+  out.push(x.replace(/\b(?:[a-z][\s.\-_*,]+){2,}[a-z]\b/g,function(m){return m.replace(/[\s.\-_*,]+/g,"")}));   /* s e x , s.e.x */
+  var c2=x.replace(/(.)\1{2,}/g,"$1$1");out.push(c2);                                                       /* seeeex , fuuuck */
+  out.push(c2.replace(/([aeiouyx])\1+/g,"$1"));out.push(x.replace(/(.)\1{2,}/g,"$1"))});
+ a.split(" ").forEach(function(w){                                                                           /* f*ck , s*x */
+  if(w.indexOf("*")>-1||w.indexOf("#")>-1)["a","e","i","o","u"].forEach(function(v){out.push(w.replace(/[*#]/g,v))})});
+ return out}
+function isBad(text){if(!text)return false;if(/\*{2,}/.test(norm(text)))return true;var v=variants(text);for(var i=0;i<v.length;i++)if(hit(v[i]))return true;return false}
+
+/* ================= BLOCK NOTICE (memory only -> gone on reload) ================= */
+function css(){if($("rx-css"))return;var s=document.createElement("style");s.id="rx-css";s.textContent=
+"#menu #restrictBtn[aria-checked=true] .mn-sw{background:linear-gradient(135deg,var(--accent,#be185d),color-mix(in srgb,var(--accent,#be185d) 65%,#fff))!important;box-shadow:0 0 10px color-mix(in srgb,var(--accent,#be185d) 55%,transparent),inset 0 1px 2px rgba(255,255,255,.35)!important}"+
+"#menu #restrictBtn[aria-checked=true] .mn-sw::after{transform:translateX(12px)}"+
+"#menu #restrictBtn[aria-checked=false] .mn-sw{background:#d5dbe3!important}"+
+"#menu #restrictBtn[aria-checked=false] .mn-sw::after{transform:none}"+
+"#menu #restrictBtn[aria-checked=true] .opt-ic{color:var(--accent,#be185d)}"+
+"#menu #restrictBtn[aria-checked=true] .opt-ic svg{stroke:var(--accent,#be185d)}"+
+"#menu #restrictBtn[aria-checked=true] .mn-t b{color:var(--accent,#be185d)}"+
+".rx-row{display:flex;flex-direction:column;align-items:flex-end;padding:4px 12px;width:100%;box-sizing:border-box}"+
+".rx-bub{max-width:80%;background:color-mix(in srgb,var(--accent,#be185d) 10%,#fff);border:1px solid color-mix(in srgb,var(--accent,#be185d) 35%,#fff);color:#475569;border-radius:16px 16px 4px 16px;padding:8px 12px;font-size:14px;line-height:1.4;word-break:break-word;white-space:pre-wrap}"+
+".rx-err{color:#dc2626;font-size:12px;font-weight:700;margin:4px 4px 0 0}"+
+"#rxModal{position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:20px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}"+
+"#rxModal .rx-card{background:#fff;color:#0f172a;border-radius:18px;max-width:340px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.35);font-family:inherit;border-top:4px solid var(--accent,#be185d)}"+
+"#rxModal h3{margin:0 0 8px;font-size:17px;font-weight:800;color:var(--accent,#be185d)}"+
+"#rxModal p{margin:0 0 16px;font-size:14px;line-height:1.5;color:#475569}"+
+"#rxModal .rx-btns{display:flex;gap:10px}"+
+"#rxModal button{flex:1;border:0;border-radius:12px;padding:11px 8px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}"+
+"#rxModal .rx-keep{background:var(--accent,#be185d);color:#fff}#rxModal .rx-off{background:color-mix(in srgb,var(--accent,#be185d) 12%,#fff);color:var(--accent,#be185d)}"+
+"#rxToast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:color-mix(in srgb,var(--accent,#be185d) 85%,#000);color:#fff;padding:9px 14px;border-radius:12px;font-size:13px;z-index:2147483601;max-width:86%;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}"+
+"#rxToast.show{opacity:1}";
+ document.head.appendChild(s)}
+var tt=0;function toast(m){css();var t=$("rxToast");if(!t){t=document.createElement("div");t.id="rxToast";document.body.appendChild(t)}
+ t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("show")},3200)}
+
+function attach(){var box=$("messages");if(!box)return;var moved=false;
+ notes.forEach(function(r){if(r.parentNode!==box){box.appendChild(r);moved=true}});return moved}
+function addNotice(text){css();
+ var row=document.createElement("div");row.className="rx-row";row.setAttribute("data-rx","1");
+ var b=document.createElement("div");b.className="rx-bub";b.textContent=text;
+ var e=document.createElement("div");e.className="rx-err";e.textContent="You are not able to send this Message";
+ row.appendChild(b);row.appendChild(e);notes.push(row);if(notes.length>40)notes.shift().remove();
+ attach();var box=$("messages");
+ if(box){var go=function(){box.scrollTop=box.scrollHeight};go();requestAnimationFrame(go);setTimeout(go,120)}}
+var mo=null;function watch(){var box=$("messages");if(!box||mo)return;
+ mo=new MutationObserver(function(){if(notes.length)attach()});mo.observe(box,{childList:true})}
+
+/* ================= SEND INTERCEPT ================= */
+function tryBlock(){
+ if(!st.on)return false;
+ var m=$("message"),t=m?String(m.value||""):"";
+ if(!t.trim()||!isBad(t))return false;
+ addNotice(t);m.value="";
+ try{m.dispatchEvent(new Event("input",{bubbles:true}))}catch(e){}
+ return true}
+var touchDev=false;try{touchDev=!!(window.matchMedia&&window.matchMedia("(pointer: coarse)").matches)||"ontouchstart" in window}catch(e){}
+function onSendEv(e){var b=$("send");if(!b||!e.target||!(e.target===b||(b.contains&&b.contains(e.target))))return;
+ if(e.type==="pointerdown"&&e.pointerType==="mouse"&&e.button!==0)return;
+ if(tryBlock()){e.preventDefault();e.stopImmediatePropagation()}}
+["pointerdown","mousedown","click"].forEach(function(n){window.addEventListener(n,onSendEv,true)});
+window.addEventListener("touchstart",onSendEv,{capture:true,passive:false});
+window.addEventListener("keydown",function(e){
+ if(e.key!=="Enter"||e.isComposing||e.shiftKey||touchDev)return;
+ if(!e.target||e.target.id!=="message")return;
+ if(tryBlock()){e.preventDefault();e.stopImmediatePropagation()}},true);
+/* hold-to-blast must never leak a blocked text to the other phone */
+var wi=setInterval(function(){var k=window.__syncKV;if(!k||!k.pub)return;clearInterval(wi);if(k.__rx)return;k.__rx=1;var o=k.pub;
+ k.pub=function(n,d){if(n==="blast"&&st.on&&d&&typeof d.t==="string"&&isBad(d.t))return Promise.resolve();return o.apply(k,arguments)}},300);
+
+/* ================= MENU SWITCH + SYNC =================
+   ON  : anyone can turn it ON, instantly.
+   OFF : popup on BOTH phones -> BOTH must confirm. Nobody can turn it off alone.
+         (every new OFF needs the two confirmations again) */
+var DEVID="d"+Math.random().toString(36).slice(2,10),ids=[],localOk=false;
+function ME(){return MY||DEVID}
+function paint(){var b=$("restrictBtn");if(!b)return;
+ b.setAttribute("aria-checked",st.on?"true":"false");
+ var s=$("restrictSub");if(s)s.textContent=
+  st.req==="off"?(localOk?"Waiting for partner to confirm OFF\u2026 (tap to cancel)":"Turn-off requested \u00b7 tap to confirm"):
+  st.on?"On \u00b7 adult messages are blocked":"Off \u00b7 tap to turn on"}
+function push(o){try{window.__syncKV&&window.__syncKV.pub(KEY,o)}catch(e){}}
+function hideModal(){var m=$("rxModal");if(m)m.remove()}
+function showModal(){css();hideModal();
+ var m=document.createElement("div");m.id="rxModal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");
+ m.innerHTML='<div class="rx-card"><h3>Turn OFF Restriction mode?</h3><p>Both of you must confirm. Adult messages stay blocked until you and your partner both press Confirm OFF.</p>'+
+ '<div class="rx-btns"><button type="button" class="rx-keep" id="rxKeep">Keep ON</button><button type="button" class="rx-off" id="rxConf">Confirm OFF</button></div></div>';
+ document.body.appendChild(m);
+ $("rxKeep").onclick=cancelOff;
+ $("rxConf").onclick=confirmOff}
+function cancelOff(){st.on=true;st.req=null;localOk=false;ids=[];push({on:true,req:null,denied:Date.now()});hideModal();paint();toast("Restriction mode stays ON")}
+function finishOff(){st.on=false;st.req=null;localOk=false;ids=[];push({on:false,req:null});hideModal();paint();toast("Restriction mode is OFF")}
+function confirmOff(){localOk=true;if(ids.indexOf(ME())<0)ids.push(ME());
+ if(ids.some(function(x){return x!==ME()})){finishOff();return}
+ push({on:true,req:"off",ok:ids.slice()});hideModal();paint();toast("Confirmed. Waiting for partner\u2026")}
+function applyDoc(d,remote){
+ if(!d||typeof d!=="object")return;
+ var was=st.req==="off";
+ st.on=d.on!==false;
+ if(d.req==="off"&&st.on){
+  st.req="off";ids=(Array.isArray(d.ok)?d.ok:[]).slice();
+  var mine=ids.indexOf(ME())>-1,other=ids.some(function(x){return x!==ME()});
+  if(localOk&&other){finishOff();return}
+  if(localOk&&!mine){ids.push(ME());push({on:true,req:"off",ok:ids.slice()})}
+  if(!localOk&&mine)localOk=true;                 /* I confirmed before a reload */
+  if(localOk)hideModal();else showModal();
+ }else{
+  st.req=null;localOk=false;ids=[];hideModal();
+  if(was)toast(st.on?"Restriction mode stays ON":"Restriction mode is now OFF")}
+ paint()}
+function onToggle(){
+ if(st.req==="off"){
+  if(localOk){st.req=null;localOk=false;ids=[];push({on:true,req:null});toast("Request cancelled")}
+  else showModal()}
+ else if(st.on){st.req="off";localOk=false;ids=[];push({on:true,req:"off",ok:[]});showModal()}
+ else{st.on=true;st.req=null;push({on:true,req:null});toast("Restriction mode is ON")}
+ paint()}
+function bind(){var b=$("restrictBtn");if(!b)return false;if(!b.__rx){b.__rx=1;b.addEventListener("click",onToggle)}paint();return true}
+var tb=setInterval(function(){watch();if(bind())clearInterval(tb)},300);bind();watch();
+
+/* learn my own uid (so a pending request survives reloads), then load + listen */
+function probe(n){var k=window.__syncKV,nonce=Date.now()+"-"+Math.random().toString(36).slice(2,8);
+ return Promise.resolve(k.pub("rxme",{n:nonce})).then(function(){return k.get("rxme")}).then(function(d){
+  if(d&&d.n===nonce){MY=d.by;return MY}return n>0?probe(n-1):null}).catch(function(){return null})}
+var ts=setInterval(function(){var k=window.__syncKV;if(!(k&&window.__curRoom&&window.__curRoom()))return;clearInterval(ts);
+ k.sub(KEY,function(d){applyDoc(d,true)});
+ probe(2).then(function(){return k.get(KEY)}).then(function(d){if(d)applyDoc(d,false)})},500);
+window.__rxTest={isBad:isBad};
+})();
+</script>
 </body>
 </html>
