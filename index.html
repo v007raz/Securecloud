@@ -400,6 +400,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script>
 (function(){
 "use strict";
+try{window.__scCapStream=HTMLCanvasElement.prototype.captureStream}catch(e){}
 try{if(top!==self){document.documentElement.innerHTML="";top.location.href=self.location.href}}catch(e){document.documentElement.innerHTML=""}
 
 var NA=function(){return new DOMException("Not allowed","NotAllowedError")};
@@ -517,7 +518,7 @@ try{var ocu=URL.createObjectURL,orv=URL.revokeObjectURL;
 function toast(m){A("toast",m)}
 function b64Of(part){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var s=String(r.result);res(s.slice(s.indexOf(",")+1))};r.onerror=rej;r.readAsDataURL(part)})}
 var saving=false;
-async function saveViaApp(href,name){
+async function saveViaApp(href,name,openIt){
  if(saving)return;saving=true;
  try{
   var blob=null,raw=null,type="application/octet-stream";
@@ -525,12 +526,12 @@ async function saveViaApp(href,name){
   else{var m=/^data:([^;,]*)(;base64)?,([\s\S]*)$/.exec(href);
    if(m){type=m[1]||type;if(m[2])raw=m[3];else blob=new Blob([decodeURIComponent(m[3])],{type:type})}}
   if(!blob&&raw===null){toast("Save nahi ho paya");return}
-  if(!A("fileBegin",name||"file",type)){toast("Save nahi ho paya");return}
+  if(!A(openIt?"fileBeginOpen":"fileBegin",name||(openIt?"document.pdf":"file"),type)){toast(openIt?"PDF open nahi ho paya":"Save nahi ho paya");return}
   var ok=true;
   if(raw!==null){for(var i=0;i<raw.length&&ok;i+=196608)ok=A("fileChunk",raw.slice(i,i+196608))}
   else{for(var o=0;o<blob.size&&ok;o+=147456)ok=A("fileChunk",await b64Of(blob.slice(o,o+147456)))}
   var res=A("fileEnd");
-  if(!ok||res==="error")toast("Save nahi ho paya")
+  if(!ok||res==="error")toast(openIt?"PDF open nahi ho paya":"Save nahi ho paya")
  }catch(e){toast("Save nahi ho paya")}
  finally{saving=false}
 }
@@ -540,7 +541,7 @@ document.addEventListener("click",function(e){
   if(!/^(blob:|data:)/.test(h))return;
   if(!(window.AndroidApp&&typeof window.AndroidApp.fileBegin==="function"))return;
   e.preventDefault();e.stopPropagation();
-  saveViaApp(h,a.getAttribute("download")||a.download)
+  saveViaApp(h,a.getAttribute("download")||a.download,a.hasAttribute("data-open"))
  }catch(_){}},true);
 
 /* 7) Upload debug: file chuni gayi? kitni badi? koi error aaya? -> sab toast me dikhta hai (WebView me alert() dikhta nahi) */
@@ -548,7 +549,10 @@ var mediaAt=0,errN=0;
 document.addEventListener("change",function(e){try{
  var t=e.target;if(t&&t.type==="file"){mediaAt=Date.now();
   var f=t.files&&t.files[0];
-  toast(f?("Selected: "+(f.name||"file")+" ("+Math.round(f.size/1024)+" KB, "+(f.type||"?")+")"+(t.files.length>1?" +"+(t.files.length-1):"")):"Koi file select nahi hui")}}catch(_){}},true);
+  toast(f?("Selected: "+(f.name||"file")+" ("+Math.round(f.size/1024)+" KB, "+(f.type||"?")+")"+(t.files.length>1?" +"+(t.files.length-1):"")):"Koi file select nahi hui");
+  /* Agar media chuni gayi par preview nahi khula, to wajah batao (pehle sab kuch chup-chaap gayab ho jaata tha) */
+  if(f&&/^mxIn_/.test(t.id||"")){setTimeout(function(){try{var pv=document.getElementById("mxPrev");
+   if(pv&&pv.classList.contains("hidden"))toast(!f.size?"File khaali ya unreadable hai (size 0). Dobara select karo":"Preview nahi khula. Dobara try karo")}catch(_){}},1200)}}}catch(_){}},true);
 window.alert=function(m){toast(String(m==null?"":m).slice(0,140))};
 function rep(msg){if(Date.now()-mediaAt>120000||errN>=4)return;errN++;toast("Error: "+String(msg).slice(0,110))}
 window.addEventListener("unhandledrejection",function(e){try{rep(e.reason&&(e.reason.message||e.reason))}catch(_){}});
@@ -1977,6 +1981,7 @@ document.addEventListener("DOMContentLoaded",apply);
 <div class="mn-sec">Device</div>
 <button id="freshBtn" type="button" role="menuitemcheckbox" aria-checked="true"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></i><span class="mn-t"><b>Fresh start on open</b><small>Clear cache &amp; storage on every launch</small></span><i class="mn-sw"></i></button>
 <button id="clearCacheBtn" type="button" role="menuitem"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></i><span class="mn-t"><b>Clear cache &amp; reload</b><small>Clear cache &amp; storage now and reload</small></span></button>
+<button id="bgModeBtn" type="button" role="menuitem" class="ss-h"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></i><span class="mn-t"><b>Background mode</b><small id="bgModeSub">Off — no notification in the bar</small></span></button>
 <button id="crashBtn" type="button" role="menuitem"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></i><span class="mn-t"><b>Crash site</b><small>Disables the app on both devices until site data is cleared</small></span></button>
 <div class="mn-sec">Safety</div>
 <button id="restrictBtn" type="button" role="menuitemcheckbox" aria-checked="true"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v5c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></i><span class="mn-t"><b>Restriction mode</b><small id="restrictSub">On · adult messages are blocked</small></span><i class="mn-sw"></i></button>
@@ -2072,27 +2077,45 @@ document.addEventListener("DOMContentLoaded",apply);
 <div id="liveChat" class="cv-ui hidden" role="dialog" aria-label="Live chat">
 <div class="lc-head" id="lcHead"><i class="lc-grab" aria-hidden="true"></i><b>Live chat</b><button id="lcClose" type="button" aria-label="Close live chat">&#10005;</button></div>
 </div>
+<div id="ssStage" class="ss-h" aria-label="Partner's shared screen">
+<video id="ssVideo" autoplay playsinline muted></video>
+<canvas id="ssDraw"></canvas>
+<div id="ssWait">Connecting to shared screen…</div>
+<div id="ssTools" role="toolbar" aria-label="Drawing tools">
+<button id="ssPen" type="button" class="on" title="Pen" aria-label="Pen"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16l-1 4z"/></svg></button>
+<button id="ssLaser" type="button" title="Laser pointer" aria-label="Laser pointer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button>
+<button id="ssColor" type="button" title="Colour" aria-label="Change colour"><i></i></button>
+<button id="ssTtl" type="button" title="How long drawing stays" aria-label="How long drawing stays">10s</button>
+<button id="ssUndo" type="button" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+<button id="ssClear" type="button" title="Clear drawing" aria-label="Clear drawing"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+<button id="ssDone" type="button" title="Done drawing" aria-label="Done drawing"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+</div>
+<button id="ssClose" type="button" title="Hide shared screen" aria-label="Hide shared screen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
+<div id="ssBanner" class="ss-h" role="status"><span>You're sharing your screen</span><button id="ssStop" type="button">Stop</button></div>
+<button id="ssPeerPill" type="button" class="ss-h">View shared screen</button>
 <div id="callBar" class="cv-bar cv-ui" role="toolbar" aria-label="Call controls">
 <div class="cv-row">
-<button id="mute" type="button" class="cv-btn" title="Mute microphone" aria-label="Mute microphone" aria-pressed="false">
+<button id="mute" type="button" class="cv-btn" data-lbl="Mute" data-off="Unmute" title="Mute microphone" aria-label="Mute microphone" aria-pressed="false">
 <svg class="ic-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg>
 <svg class="ic-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3M3 3l18 18"/></svg>
 </button>
-<button id="toggleVideo" type="button" class="cv-btn" title="Turn camera off" aria-label="Turn camera off" aria-pressed="false">
+<button id="toggleVideo" type="button" class="cv-btn" data-lbl="Camera" data-off="Cam off" title="Turn camera off" aria-label="Turn camera off" aria-pressed="false">
 <svg class="ic-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h9A1.5 1.5 0 0 1 15 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 16.5z"/><path d="M15 10.5l5.5-3v9l-5.5-3"/></svg>
 <svg class="ic-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h9A1.5 1.5 0 0 1 15 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 16.5z"/><path d="M15 10.5l5.5-3v9l-5.5-3M3 3l18 18"/></svg>
 </button>
-<button id="flipCam" type="button" class="cv-btn hidden" title="Flip camera" aria-label="Flip camera">
+<button id="flipCam" type="button" class="cv-btn hidden" data-lbl="Flip" title="Flip camera" aria-label="Flip camera">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8h-9a5 5 0 0 0-5 5"/><path d="M4 16h9a5 5 0 0 0 5-5"/><path d="M17 5l3 3-3 3M7 13l-3 3 3 3"/></svg>
 </button>
-<button id="speaker" type="button" class="cv-btn is-off" title="Earpiece on. Tap to switch to loudspeaker." aria-label="Earpiece on. Tap to switch to loudspeaker." aria-pressed="false">
+<button id="speaker" type="button" class="cv-btn is-off" data-lbl="Speaker" title="Earpiece on. Tap to switch to loudspeaker." aria-label="Earpiece on. Tap to switch to loudspeaker." aria-pressed="false">
 <svg class="ic-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
 <svg class="ic-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9.5l5 5m0-5-5 5"/></svg>
 <svg class="ic-ear" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-2a9 9 0 0 1 18 0v2"/><path d="M3 13v4a2 2 0 0 0 2 2h2v-7H5a2 2 0 0 0-2 2ZM21 13v4a2 2 0 0 1-2 2h-2v-7h2a2 2 0 0 1 2 2Z"/><path d="M17 19c-.5 1.2-1.6 2-3 2h-2"/></svg>
 </button>
-<button id="lcBtn" type="button" class="cv-btn hidden" title="Live chat" aria-label="Live chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12 7.5L3.5 20.5l1.6-4.8A8.4 8.4 0 1 1 21 11.5z"/></svg><span id="lcBadge" class="hidden" aria-hidden="true"></span></button>
+<button id="lcBtn" type="button" class="cv-btn hidden" data-lbl="Chat" title="Live chat" aria-label="Live chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12 7.5L3.5 20.5l1.6-4.8A8.4 8.4 0 1 1 21 11.5z"/></svg><span id="lcBadge" class="hidden" aria-hidden="true"></span></button>
+<button id="ssBtn" type="button" class="cv-btn ss-h" title="Share my screen" aria-label="Share my screen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M12 13V8m0 0-2.4 2.4M12 8l2.4 2.4"/></svg></button>
 <div class="cv-morewrap">
-<button id="moreBtn" type="button" class="cv-btn" title="More options" aria-label="More options" aria-haspopup="menu" aria-expanded="false">
+<button id="moreBtn" type="button" class="cv-btn" data-lbl="More" title="More options" aria-label="More options" aria-haspopup="menu" aria-expanded="false">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg>
 </button>
 <div id="callMore" class="cv-more hidden" role="menu" aria-label="More call options">
@@ -2107,6 +2130,406 @@ document.addEventListener("DOMContentLoaded",apply);
 </button>
 </div>
 </section>
+<style id="sc-share-css">
+.ss-h{display:none!important}
+#call .cv-row{flex-wrap:wrap}
+#ssStage{position:absolute;inset:0;z-index:5;background:#05070b;touch-action:none;-webkit-user-select:none;user-select:none}
+#ssStage #ssVideo{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}
+#ssStage #ssDraw{position:absolute;left:0;top:0;width:0;height:0;touch-action:none;cursor:crosshair}
+#ssWait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-size:14px;font-weight:600;pointer-events:none}
+#ssTools{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);z-index:7;display:flex;flex-direction:column;gap:8px;max-height:calc(100% - 240px);overflow-y:auto;padding:7px;border-radius:26px;background:rgba(15,23,42,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14)}
+#ssTools button{flex:0 0 auto;width:40px;height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);font-size:12px;font-weight:800;box-shadow:none}
+#ssTools button.on{background:#fff;color:#0f172a;border-color:#fff}
+#ssTools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ssTools #ssColor i{display:block;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#ff3b30}
+#ssBanner{position:absolute;left:50%;top:calc(100px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:999px;background:rgba(220,38,38,.96);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#ssBanner button{padding:5px 12px;border-radius:999px;background:#fff;color:#b91c1c;font-size:12.5px;font-weight:800;border:0}
+#ssPeerPill{position:absolute;left:50%;top:calc(100px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9;padding:9px 16px;border-radius:999px;background:#2563eb;color:#fff;font-size:13px;font-weight:800;white-space:nowrap;border:0;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#call #ssBtn.ss-on{background:#dc2626;border-color:#dc2626;color:#fff}
+#ssStage:not(.ss-draw) #ssTools{display:none!important}
+#ssClose{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:calc(52px + env(safe-area-inset-top,0px));z-index:7;width:38px;height:38px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(15,23,42,.66);border:1px solid rgba(255,255,255,.22)}
+#ssClose svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#ssStage.lp #ssDraw{box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}
+</style>
+<script id="bg-mode">
+(function(){
+function A(f,a){try{var o=window.AndroidApp;if(o&&typeof o[f]==="function")return o[f](a)}catch(e){}}
+function paint(){var b=document.getElementById("bgModeBtn");if(!b)return;
+ var has=window.AndroidApp&&typeof window.AndroidApp.getBackgroundMode==="function";
+ b.classList.toggle("ss-h",!has);if(!has)return;
+ var on=!!A("getBackgroundMode");
+ document.getElementById("bgModeSub").textContent=on?"On \u2014 calls ring when app is closed (shows a small notification)":"Off \u2014 no notification in the bar";}
+document.addEventListener("DOMContentLoaded",function(){
+ var b=document.getElementById("bgModeBtn");if(!b)return;paint();
+ b.addEventListener("click",function(){var on=!A("getBackgroundMode");A("setBackgroundMode",on);paint();
+  try{var m=document.getElementById("menu");m&&m.classList.add("hidden")}catch(e){}
+  try{A("toast",on?"Background mode on":"Background mode off")}catch(e){}});
+ var m=document.getElementById("menu");if(m)new MutationObserver(paint).observe(m,{attributes:true,attributeFilter:["class"]});
+});
+})();
+</script>
+<script id="sc-share">
+/* Screen share + live drawing (Android app).
+ *
+ * Sharer (app): AndroidScreen.start() -> native MediaProjection -> JPEG frames (long-poll /__screen/frame)
+ *               -> <canvas> -> captureStream -> RTCRtpSender.replaceTrack (pre-negotiated "screen" transceiver).
+ * Viewer     : screen track shown full-screen, draws on a canvas; strokes go over an RTCDataChannel ("sc")
+ *               to the sharer, where native DrawOverlay paints them on top of every app.
+ *
+ * Index.html ke call code se judne wale hooks:  init / attach / onTrack / prepAnswer / isScreenSender / reset
+ */
+(function(){
+"use strict";
+var NATIVE=window.AndroidScreen||null;
+var ORIGIN="https://appassets.androidplatform.net";
+var COLORS=["#ff3b30","#ffd60a","#34c759","#0a84ff","#ffffff"];
+var TTLS=[4000,10000,0],TTL_LABEL=["4s","10s","∞"];
+var S={p:null,isCaller:false,dc:null,tr:null,trP:null,sharing:false,starting:false,peerSharing:false,
+ track:null,cv:null,cx:null,pump:false,stageOpen:false,hinted:false,draw:false};
+var lp=null,idleT=0,LONG_MS=420,IDLE_MS=9000;
+var ctx=null,pen={mode:"p",ci:0,ttl:1},strokes=[],cur=null,buf=[],flushT=0,raf=0,wired=false;
+var noop=function(){};
+function $(id){return document.getElementById(id)}
+function toast(m,ms){try{ctx&&ctx.toast(m,ms||2600)}catch(e){}}
+function now(){return Date.now()}
+function clamp(v){return v<0?0:v>1?1:v}
+function r4(v){return Math.round(v*1e4)/1e4}
+function nat(fn){try{if(NATIVE&&typeof NATIVE[fn]==="function")return NATIVE[fn].apply(NATIVE,[].slice.call(arguments,1))}catch(e){console.debug("AndroidScreen."+fn,e&&e.message)}}
+
+/* ---------- data channel ---------- */
+function sendRaw(s){var d=S.dc;if(d&&d.readyState==="open"){try{d.send(s);return true}catch(e){}}return false}
+function send(o){return sendRaw(JSON.stringify(o))}
+function bindDc(dc){
+ S.dc=dc;
+ dc.onopen=function(){if(S.dc===dc&&S.sharing)send({t:"ss",on:true})};
+ dc.onmessage=function(e){if(S.dc===dc)onMsg(e.data)};
+}
+function onMsg(raw){
+ if(typeof raw!=="string"||raw.length>8192)return;
+ var o;try{o=JSON.parse(raw)}catch(e){return}
+ if(!o)return;
+ if(o.t==="ss"){o.on?peerStarted():peerStopped()}
+ else if(o.t==="dr"){if(S.sharing)nat("draw",raw)}
+}
+
+/* ---------- transceiver helpers ---------- */
+function findTr(p){
+ p=p||S.p;if(!p)return null;
+ if(S.tr&&S.trP===p)return S.tr;
+ var vids=p.getTransceivers().filter(function(t){return t.receiver&&t.receiver.track&&t.receiver.track.kind==="video"});
+ var need=(ctx&&ctx.isVideo&&ctx.isVideo())?2:1;
+ if(vids.length<need)return null;
+ return vids[vids.length-1];
+}
+function rxTrack(){var t=findTr();return t&&t.receiver&&t.receiver.track||null}
+
+/* ---------- hooks used by index.html ---------- */
+function init(c){ctx=c;wire();updateUI()}
+function attach(p,isCaller){
+ S.p=p;S.isCaller=!!isCaller;S.dc=null;S.tr=null;S.trP=null;
+ S.peerSharing=false;hideStage(true);
+ if(isCaller){
+  try{bindDc(p.createDataChannel("sc",{ordered:true}))}catch(e){console.warn("screen dc",e)}
+  try{
+   S.tr=p.addTransceiver("video",{direction:"sendrecv"});S.trP=p;
+   if(S.sharing&&S.track)S.tr.sender.replaceTrack(S.track).catch(noop);
+  }catch(e){console.warn("screen transceiver",e)}
+ }else{
+  p.ondatachannel=function(e){if(e.channel&&e.channel.label==="sc")bindDc(e.channel)};
+ }
+ updateUI();
+}
+/* returns true when the track belongs to the screen transceiver (index.html must NOT treat it as camera) */
+function onTrack(p,e){
+ if(p!==S.p||!e||!e.transceiver||e.track.kind!=="video")return false;
+ var t=findTr(p);
+ if(!t||t!==e.transceiver)return false;
+ if(!S.isCaller)prepAnswer(p);
+ return true;
+}
+/* callee: must be sendrecv BEFORE createAnswer, otherwise it could only receive screens */
+function prepAnswer(p){
+ if(S.isCaller||p!==S.p)return;
+ var t=findTr(p);if(!t)return;
+ try{if(t.direction!=="sendrecv")t.direction="sendrecv"}catch(e){}
+ if(S.sharing&&S.track)try{t.sender.replaceTrack(S.track).catch(noop)}catch(e){}
+}
+function isScreenSender(s){var t=findTr();return !!t&&t.sender===s}
+function reset(){
+ if(S.sharing||S.starting)stopShare(true);
+ hideStage(true);
+ S.p=null;S.dc=null;S.tr=null;S.trP=null;S.peerSharing=false;S.isCaller=false;S.hinted=false;
+ updateUI();
+}
+
+/* ---------- sharer ---------- */
+function toggle(){
+ if(!ctx||!ctx.active())return;
+ if(S.sharing||S.starting){stopShare(true);return}
+ if(!NATIVE){toast("Screen sharing works only in the Android app");return}
+ if(!ctx.connected()){toast("Wait until the call is connected");return}
+ if(!findTr()){toast("Screen share isn't available in this call. End it and call again.",3200);return}
+ if(!window.__scCapStream){toast("This phone's WebView can't share the screen");return}
+ S.starting=true;updateUI();
+ nat("start");
+}
+window.__ssNative=function(ev,w,h){
+ if(ev==="started"){onNativeStarted(w|0,h|0)}
+ else if(ev==="stopped"){if(S.sharing||S.starting)stopShare(false)}
+ else if(ev==="denied"){S.starting=false;updateUI();toast("Screen sharing cancelled")}
+ else if(ev==="error"){S.starting=false;updateUI();toast("Couldn't start screen sharing",3200)}
+};
+function onNativeStarted(w,h){
+ if(S.sharing)return;
+ if(!ctx||!ctx.active()||!S.p){nat("stop");S.starting=false;updateUI();return}
+ w=w||720;h=h||1600;
+ try{
+  S.cv=document.createElement("canvas");S.cv.width=w;S.cv.height=h;
+  S.cx=S.cv.getContext("2d",{alpha:false});S.cx.fillStyle="#000";S.cx.fillRect(0,0,w,h);
+  var st=window.__scCapStream.call(S.cv,0);
+  S.track=st.getVideoTracks()[0];
+  try{S.track.contentHint="motion"}catch(e){}
+  var tr=findTr();if(!tr)throw new Error("no screen transceiver");
+  tr.sender.replaceTrack(S.track).then(function(){tuneSender(tr)}).catch(function(e){console.warn("replaceTrack(screen)",e)});
+ }catch(e){
+  console.warn("screen share setup failed",e);nat("stop");S.starting=false;updateUI();toast("Couldn't start screen sharing",3200);return
+ }
+ S.sharing=true;S.starting=false;S.pump=true;pump();try{window.__applyLevel&&window.__applyLevel()}catch(e){}
+ send({t:"ss",on:true,w:w,h:h});
+ updateUI();toast("Sharing your screen — open any app");
+}
+function tuneSender(tr){
+ try{
+  var pr=tr.sender.getParameters();if(!pr.encodings||!pr.encodings.length)pr.encodings=[{}];
+  var e=pr.encodings[0];e.maxBitrate=1500000;e.maxFramerate=20;e.scaleResolutionDownBy=1;e.priority="high";try{e.networkPriority="high"}catch(x){}
+  pr.degradationPreference="maintain-framerate";
+  tr.sender.setParameters(pr).catch(noop);
+ }catch(e){}
+}
+async function pump(){
+ var after=-1,errs=0;
+ while(S.pump){
+  try{
+   var r=await fetch(ORIGIN+"/__screen/frame?after="+after,{cache:"no-store"});
+   if(!r.ok){if(++errs>5&&!S.sharing)break;await sleep(300);continue}
+   errs=0;
+   var seq=parseInt(r.headers.get("X-Seq")||"-1",10),b=await r.blob();
+   if(!S.pump)break;
+   if(b.size>0){
+    var bm=await createImageBitmap(b);
+    if(S.cv&&S.cx){
+     if(S.cv.width!==bm.width||S.cv.height!==bm.height){S.cv.width=bm.width;S.cv.height=bm.height}
+     S.cx.drawImage(bm,0,0);
+     if(S.track&&S.track.requestFrame)S.track.requestFrame();
+    }
+    try{bm.close()}catch(e){}
+    if(seq>=0)after=seq;
+   }else if(seq>=0)after=seq;
+  }catch(e){await sleep(300)}
+ }
+}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function stopShare(callNative){
+ var was=S.sharing;
+ S.pump=false;S.sharing=false;S.starting=false;
+ var tr=findTr();if(tr)try{tr.sender.replaceTrack(null).catch(noop)}catch(e){}
+ if(S.track){try{S.track.stop()}catch(e){}}
+ S.track=null;S.cv=null;S.cx=null;
+ if(was)send({t:"ss",on:false});
+ try{window.__applyLevel&&window.__applyLevel()}catch(e){}
+ if(callNative)nat("stop");
+ updateUI();
+ if(was)toast("Screen sharing stopped",1800);
+}
+
+/* ---------- viewer ---------- */
+function peerStarted(){
+ S.peerSharing=true;updateUI();
+ showStage();
+}
+function peerStopped(){
+ var was=S.peerSharing;S.peerSharing=false;hideStage(true);
+ if(was)toast("Partner stopped sharing",2000);
+}
+function showStage(){
+ var tk=rxTrack();if(!tk){toast("Shared screen isn't ready yet");return}
+ var v=$("ssVideo");
+ var cs=v.srcObject;
+ if(!cs||cs.getTracks()[0]!==tk)v.srcObject=new MediaStream([tk]);
+ try{var rt=findTr();var rcv=rt&&rt.receiver;if(rcv){if("jitterBufferTarget" in rcv)rcv.jitterBufferTarget=40;if("playoutDelayHint" in rcv)rcv.playoutDelayHint=0.04}}catch(e){}
+ try{v.disableRemotePlayback=true}catch(e){}
+ var pr=v.play();if(pr&&pr.catch)pr.catch(noop);
+ $("ssWait").classList.toggle("ss-h",v.videoWidth>0);
+ $("ssStage").classList.remove("ss-h");S.stageOpen=true;
+ layout();updateTools();kick();updateUI();
+}
+function hideStage(clear){
+ var st=$("ssStage");if(!st)return;
+ exitDraw();
+ st.classList.add("ss-h");S.stageOpen=false;
+ if(clear){
+  var v=$("ssVideo");try{v.srcObject=null}catch(e){}
+  strokes.length=0;cur=null;buf=[];
+ }
+ updateUI();
+}
+function layout(){
+ var st=$("ssStage"),v=$("ssVideo"),c=$("ssDraw");if(!st||!c)return;
+ var W=st.clientWidth,H=st.clientHeight,vw=v.videoWidth||0,vh=v.videoHeight||0;
+ if(!W||!H||!vw||!vh){c.style.width="0px";c.style.height="0px";return}
+ var k=Math.min(W/vw,H/vh),cw=vw*k,ch=vh*k,dpr=Math.min(window.devicePixelRatio||1,2);
+ c.style.left=((W-cw)/2)+"px";c.style.top=((H-ch)/2)+"px";c.style.width=cw+"px";c.style.height=ch+"px";
+ var pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);
+ if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph}
+ kick();
+}
+function pt(e){
+ var r=$("ssDraw").getBoundingClientRect();
+ return[clamp((e.clientX-r.left)/(r.width||1)),clamp((e.clientY-r.top)/(r.height||1))];
+}
+function down(e){
+ if(cur||(e.pointerType==="mouse"&&e.button!==0))return;
+ e.preventDefault();e.stopPropagation();
+ try{$("ssDraw").setPointerCapture(e.pointerId)}catch(x){}
+ clearTimeout(idleT);
+ if(S.draw){beginStroke(e);return}
+ /* view mode: long-press activates drawing */
+ lp={pid:e.pointerId,x0:e.clientX,y0:e.clientY,e:e,t:setTimeout(function(){
+  if(!lp)return;var ev=lp.e,pid=lp.pid;lp.t=0;enterDraw();beginStroke(ev,pid)},LONG_MS)};
+ $("ssStage").classList.add("lp");
+}
+function cancelLp(){if(lp){clearTimeout(lp.t);lp=null}$("ssStage").classList.remove("lp")}
+function enterDraw(){
+ S.draw=true;$("ssStage").classList.add("ss-draw");$("ssStage").classList.remove("lp");
+ try{navigator.vibrate&&navigator.vibrate(18)}catch(x){}
+ updateTools();
+}
+function exitDraw(){
+ S.draw=false;clearTimeout(idleT);cancelLp();$("ssStage").classList.remove("ss-draw");
+}
+function armIdle(){clearTimeout(idleT);idleT=setTimeout(function(){if(!cur)exitDraw()},IDLE_MS)}
+function beginStroke(e,pid){
+ var q=pt(e),id=now().toString(36)+Math.random().toString(36).slice(2,6);
+ cur={id:id,c:COLORS[pen.ci],w:pen.mode==="l"?0.014:0.008,m:pen.mode,ttl:TTLS[pen.ttl],pts:[q[0],q[1]],lt:[now()],end:0,pid:pid!=null?pid:e.pointerId};
+ strokes.push(cur);buf=[];
+ if(!send({t:"dr",k:"b",id:id,c:cur.c,w:cur.w,m:cur.m,ttl:cur.ttl,x:r4(q[0]),y:r4(q[1])}))toast("Drawing channel isn't ready",1500);
+ kick();
+}
+function move(e){
+ if(lp&&e.pointerId===lp.pid){lp.e=e;if(Math.hypot(e.clientX-lp.x0,e.clientY-lp.y0)>12)cancelLp();return}
+ if(!cur||e.pointerId!==cur.pid)return;
+ e.preventDefault();e.stopPropagation();
+ var evs=(e.getCoalescedEvents&&e.getCoalescedEvents())||[];if(!evs.length)evs=[e];
+ for(var i=0;i<evs.length;i++){
+  var q=pt(evs[i]);cur.pts.push(q[0],q[1]);cur.lt.push(now());buf.push(r4(q[0]),r4(q[1]));
+ }
+ if(!flushT)flushT=setTimeout(flush,30);
+ kick();
+}
+function flush(){
+ flushT=0;
+ if(cur&&buf.length){send({t:"dr",k:"m",id:cur.id,p:buf});buf=[]}
+}
+function up(e){
+ if(lp&&e.pointerId===lp.pid){cancelLp();e.stopPropagation();return}
+ if(!cur||e.pointerId!==cur.pid)return;
+ e.stopPropagation();
+ clearTimeout(flushT);flush();
+ send({t:"dr",k:"e",id:cur.id});cur.end=now();cur=null;kick();armIdle();
+}
+function undo(){
+ for(var i=strokes.length-1;i>=0;i--){if(strokes[i]!==cur){var s=strokes.splice(i,1)[0];send({t:"dr",k:"u",id:s.id});break}}
+ kick();
+}
+function clearAll(){strokes.length=0;cur=null;buf=[];send({t:"dr",k:"x"});kick()}
+
+function kick(){if(!raf&&S.stageOpen)raf=requestAnimationFrame(frame)}
+function frame(){
+ raf=0;paint();
+ if(strokes.length&&S.stageOpen)raf=requestAnimationFrame(frame);
+}
+function paint(){
+ var c=$("ssDraw");if(!c)return;
+ var g=c.getContext("2d"),W=c.width,H=c.height,t=now();
+ g.clearRect(0,0,W,H);
+ for(var i=strokes.length-1;i>=0;i--){
+  var s=strokes[i];
+  if(s.m==="l"){
+   while(s.lt.length>1&&t-s.lt[0]>500){s.lt.shift();s.pts.splice(0,2)}
+   if(s.end&&t-s.end>500&&s!==cur){strokes.splice(i,1)}
+  }else if(s.end&&s.ttl>0&&t-s.end>s.ttl){strokes.splice(i,1)}
+ }
+ for(var j=0;j<strokes.length;j++){
+  var k=strokes[j],p=k.pts,lw=Math.max(3,k.w*W);
+  g.lineCap="round";g.lineJoin="round";g.strokeStyle=k.c;g.fillStyle=k.c;
+  if(k.m==="l"){
+   var n=k.lt.length,sw=Math.max(6,lw);
+   for(var a=1;a<n;a++){
+    var age=(t-k.lt[a])/500;g.globalAlpha=Math.max(0,1-age);g.lineWidth=sw*(1-age*.6);
+    g.beginPath();g.moveTo(p[(a-1)*2]*W,p[(a-1)*2+1]*H);g.lineTo(p[a*2]*W,p[a*2+1]*H);g.stroke();
+   }
+   var ha=Math.max(0,1-(t-k.lt[n-1])/500);
+   g.globalAlpha=.28*ha;g.beginPath();g.arc(p[(n-1)*2]*W,p[(n-1)*2+1]*H,sw*2.4,0,6.2832);g.fill();
+   g.globalAlpha=ha;g.beginPath();g.arc(p[(n-1)*2]*W,p[(n-1)*2+1]*H,sw*.9,0,6.2832);g.fill();
+   continue;
+  }
+  var al=1;if(k.end&&k.ttl>0){var ag=t-k.end;if(ag>k.ttl-500)al=Math.max(0,(k.ttl-ag)/500)}
+  g.globalAlpha=al;g.lineWidth=lw;
+  if(p.length<=2){g.beginPath();g.arc(p[0]*W,p[1]*H,lw/2,0,6.2832);g.fill();continue}
+  g.beginPath();g.moveTo(p[0]*W,p[1]*H);
+  for(var q=2;q<p.length-2;q+=2){g.quadraticCurveTo(p[q]*W,p[q+1]*H,(p[q]+p[q+2])/2*W,(p[q+1]+p[q+3])/2*H)}
+  g.lineTo(p[p.length-2]*W,p[p.length-1]*H);g.stroke();
+ }
+ g.globalAlpha=1;
+}
+
+/* ---------- UI ---------- */
+function updateTools(){
+ $("ssPen").classList.toggle("on",pen.mode==="p");
+ $("ssLaser").classList.toggle("on",pen.mode==="l");
+ $("ssColor").firstElementChild.style.background=COLORS[pen.ci];
+ var tb=$("ssTtl");tb.textContent=TTL_LABEL[pen.ttl];
+ tb.title="Drawing stays for "+(TTLS[pen.ttl]?TTLS[pen.ttl]/1000+" seconds":"until cleared");
+}
+function updateUI(){
+ var b=$("ssBtn");if(!b)return;
+ b.classList.toggle("ss-h",!NATIVE);
+ b.classList.toggle("ss-on",!!(S.sharing||S.starting));
+ var l=(S.sharing||S.starting)?"Stop sharing screen":"Share my screen";
+ b.title=l;b.setAttribute("aria-label",l);b.setAttribute("aria-pressed",String(!!S.sharing));
+ $("ssBanner").classList.toggle("ss-h",!S.sharing);
+ $("ssPeerPill").classList.toggle("ss-h",!(S.peerSharing&&!S.stageOpen));
+}
+function wire(){
+ if(wired||!$("ssStage"))return;wired=true;
+ var c=$("ssDraw"),v=$("ssVideo");
+ c.addEventListener("pointerdown",down);c.addEventListener("pointermove",move);
+ c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);c.addEventListener("contextmenu",function(e){e.preventDefault()});
+ ["pointerdown","pointerup","click"].forEach(function(n){
+  $("ssTools").addEventListener(n,function(e){e.stopPropagation()});
+  $("ssBanner").addEventListener(n,function(e){e.stopPropagation()});
+  $("ssPeerPill").addEventListener(n,function(e){e.stopPropagation()});
+ });
+ v.addEventListener("loadedmetadata",layout);v.addEventListener("resize",layout);
+ v.addEventListener("playing",function(){$("ssWait").classList.add("ss-h");layout()});
+ window.addEventListener("resize",layout);
+ try{new ResizeObserver(layout).observe($("ssStage"))}catch(e){}
+ $("ssPen").onclick=function(){pen.mode="p";updateTools()};
+ $("ssLaser").onclick=function(){pen.mode="l";updateTools()};
+ $("ssColor").onclick=function(){pen.ci=(pen.ci+1)%COLORS.length;updateTools()};
+ $("ssTtl").onclick=function(){pen.ttl=(pen.ttl+1)%TTLS.length;updateTools()};
+ $("ssUndo").onclick=undo;$("ssClear").onclick=clearAll;
+ $("ssClose").onclick=function(){hideStage(false)};
+ $("ssDone").onclick=exitDraw;
+ $("ssBtn").onclick=function(e){e.stopPropagation();toggle()};
+ $("ssStop").onclick=function(){stopShare(true)};
+ $("ssPeerPill").onclick=function(){showStage()};
+}
+
+window.SCSHARE={init:init,attach:attach,onTrack:onTrack,prepAnswer:prepAnswer,isScreenSender:isScreenSender,reset:reset,
+ toggle:toggle,_state:S};
+})();
+</script>
 <div id="incoming" class="screen hidden bg-gray-900/95 text-white flex flex-col justify-center items-center gap-5">
 <div id="callerAvatarWrap" class="relative w-24 h-24 flex items-center justify-center">
 <span class="call-ring absolute inset-0 rounded-full border-2 border-teal-300/50"></span>
@@ -2557,7 +2980,7 @@ window.__mxList=()=>{const o=[];document.querySelectorAll(".mx.k-image[data-mx],
 function mxOpen(m){const url=mxUrls.get(m.id),md=m.media;if(!url)return;window.__mxCur=m.id;$("mediaModal").classList.toggle("mv-nosave",/^cam_/i.test(md.name||""));setTimeout(()=>window.__mxOnOpen&&window.__mxOnOpen(),0);
 if(md.kind==="image"||md.kind==="video"){const isV=md.kind==="video";$("previewImg").classList.toggle("hidden",isV);$("previewVideo").classList.toggle("hidden",!isV);$("previewAudio").classList.add("hidden");
 if(isV){$("previewVideo").src=url}else $("previewImg").src=url;$("downloadBtn").href=url;$("downloadBtn").download=md.name||md.kind;$("previewVideo").controls=!1;$("mediaModal").classList.remove("hidden");isV&&$("previewVideo").play().catch(()=>{})}
-else if(md.kind==="pdf"){const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}else if(md.kind==="file")mxSave(m)}
+else if(md.kind==="pdf"){const a=document.createElement("a");a.href=url;if(window.AndroidApp&&typeof window.AndroidApp.fileBeginOpen==="function"){a.setAttribute("download",/\.pdf$/i.test(md.name||"")?md.name:((md.name||"document")+".pdf"));a.setAttribute("data-open","1")}else{a.target="_blank";a.rel="noopener"}document.body.append(a);a.click();a.remove()}else if(md.kind==="file")mxSave(m)}
 function mxSave(m){const url=mxUrls.get(m.id);if(!url)return;const a=document.createElement("a");a.href=url;a.download=m.media.name||"file";document.body.append(a);a.click();a.remove()}
 function mxTap(m){const id=m.id,st=mxState.get(id)||{state:"idle"};
 if(st.state==="error"){st.dir==="up"?mxUpload(id):mxDownload(m);return}
@@ -2741,7 +3164,7 @@ $("logoutBtn")&&($("logoutBtn").onclick=async()=>{try{window.__hv&&window.__hv([
 async function triggerCrash(){$("menu").classList.add("hidden");if(!await window.askConfirm("Secure Cloud will become unavailable immediately on this device and on "+cap(partnerId)+"\u2019s device.\n\nAccess can be restored by choosing \u201cClear site settings\u201d on the error page, or by clearing the site data (cache, cookies and storage) in the browser and reopening the site.\n\nYour chat history on the server will not be affected.","Crash Site",{title:"Crash this site on both devices?",tone:"danger",icon:"bolt",cancel:"Cancel"}))return;try{await Promise.race([mainReady.then(()=>setDoc(D("call_state","cr_"+enc(room)),{by:myId,at:nowSrv()},{merge:!0})),new Promise(r=>setTimeout(r,2500))])}catch{}window.__crashSite&&window.__crashSite()}
 $("crashBtn")&&($("crashBtn").onclick=triggerCrash);
 
-function okCall(d){try{return d.caller===partnerId&&typeof d.callId==="string"&&d.callId.length<160&&d.callId.startsWith([d.caller,myId].sort().join("_")+"_")&&(d.type==="audio"||d.type==="video")&&!!d.offer&&d.offer.type==="offer"&&typeof d.offer.sdp==="string"&&d.offer.sdp.length<30000}catch{return false}}
+function okCall(d){try{return d.caller===partnerId&&typeof d.callId==="string"&&d.callId.length<160&&d.callId.startsWith([d.caller,myId].sort().join("_")+"_")&&(d.type==="audio"||d.type==="video")&&!!d.offer&&d.offer.type==="offer"&&typeof d.offer.sdp==="string"&&d.offer.sdp.length<80000}catch{return false}}
 function listenIncomingNow(){unIncoming?.(),unIncoming=onSnapshot(D("active_calls",myId),s=>{let d=s.data();if(d&&!okCall(d))d=null;if(d&&d.caller&&callActive){d.callId!==callId&&Math.abs(nowSrv()-Number(d.timestamp||0))<9e4&&rejectBusy(d);return}d&&d.caller&&Math.abs(nowSrv()-Number(d.timestamp||0))<9e4?(pending=d,reachedId!==d.callId&&(reachedId=d.callId,setDoc(D("call_state",d.callId),{recipientReachedAt:nowSrv()},{merge:!0}).catch(cvNoop)),clearTimeout(incomingTimer),incomingTimer=setTimeout(()=>{pending&&pending.callId===d.callId&&!callActive&&(pending=null,stopRing(),incoming.classList.add("hidden"),call.classList.contains("hidden")&&chat.classList.remove("hidden"))},Math.max(1e3,RING_TIMEOUT_MS+5e3-Math.max(0,nowSrv()-Number(d.timestamp||0)))),$("caller").textContent=cap(d.caller)+(d.type==="video"?" is video calling":" is calling"),setCallAvatar($("callerAvatarImg"),$("callerAvatarInitial"),d.caller),incoming.classList.contains("hidden")&&startRing("in"),incoming.classList.remove("hidden")):(pending=null,stopRing(),incoming.classList.add("hidden"),call.classList.contains("hidden")&&chat.classList.remove("hidden"))},e=>{console.warn("Incoming call listener error:",e);setTimeout(listenIncomingNow,3e3)})}const srvSync=async()=>{for(let i=0;i<8&&!srvOffReady;i++)await new Promise(r=>setTimeout(r,100))},turnWait=()=>Promise.race([turnReady,new Promise(r=>setTimeout(r,2e3))]);const CALL_TURN={meteredApp:"",meteredKey:"",custom:[]};
 const rtc={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:"stun:stun.cloudflare.com:3478"},...CALL_TURN.custom,{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp","turns:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}],iceCandidatePoolSize:4};
 const turnReady=(async()=>{const{meteredApp:a,meteredKey:k}=CALL_TURN;if(!a||!k)return;try{const ac=new AbortController,tt=setTimeout(()=>ac.abort(),4e3);let l;try{l=await(await fetch("https://"+a+".metered.live/api/v1/turn/credentials?apiKey="+k,{signal:ac.signal})).json()}finally{clearTimeout(tt)}Array.isArray(l)&&l.length&&(rtc.iceServers=[{urls:"stun:stun.l.google.com:19302"},...CALL_TURN.custom,...l])}catch(e){console.warn("TURN fetch failed",e)}})();let unAnswer=null,unCandidates=null,unCallState=null,callEnded=!1,amCaller=!1,restartInProgress=!1,iceFailTimer=null,mySeq=0,lastAppliedRestartSeq=0,lastAppliedAnswerSeq=0,hardReconnectDone=!1,calleeHardened=!1,localHiddenMessages=new Set(JSON.parse(localStorage.getItem("hiddenMessages")||"[]")),localMessages=new Map,seenMessageIds=new Set,unreadCount=0,renderedOnce=!1;function updateUnreadBadge(){const pill=$("newMsgPill");pill&&(unreadCount>0?($("newMsgText").textContent=unreadCount===1?"1 new message":(unreadCount>99?"99+":unreadCount)+" new messages",pill.classList.remove("hidden")):pill.classList.add("hidden"))}let callConnectedAt=0,callDurationTimer=null;const NOTIFY_SRC="data:audio/mpeg;base64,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VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQBvpp6F1cVTgdglO1DZNWqUjkDgINUmj61lpCSTikA01gs3Oozxw//7UsTqgwukaRQs7TJBewuhxJ0k+IaZB8uyHE0IVGBLHJS2NIktpol8tqf1FR4xGJWRhGR+usY8KP/c07/Cj9RF2ok+ddfCj9elTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tSxOqBDARpBgftK0ENCuEonI3QVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+1LEz4PLeGLgRmkswAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==";let notifyEl=null;function playNotifySound(){try{if(window.__bgNotify&&window.__bgNotify())return}catch{}try{localStorage.getItem("chat-vibrate")==="1"&&window.__hv?.([200,100,200])}catch{}try{if(localStorage.getItem("chat-sound")!=="1")return;notifyEl=notifyEl||new Audio(NOTIFY_SRC);notifyEl.volume=1;notifyEl.currentTime=0;const p=notifyEl.play();p&&p.catch&&p.catch(()=>{try{const a=new Audio(NOTIFY_SRC);a.volume=1;const q=a.play();q&&q.catch&&q.catch(()=>{})}catch{}})}catch{}}notifyEl=null;{const c=navigator.connection;if(c&&c.addEventListener){let key=c.type||"",t=null;c.addEventListener("change",()=>{const k=c.type||"";if(!k||!key||k===key){key=k||key;return}key=k,clearTimeout(t),t=setTimeout(()=>{if(navigator.onLine===!1||document.hidden)return;try{window.__rtRetry&&window.__rtRetry()}catch{}},1200)})}}
@@ -2958,10 +3381,24 @@ function openMore(){refreshMore();moreOpen=true;$("callMore").classList.remove("
 function closeMore(rearm=true){if(!moreOpen)return;moreOpen=false;$("callMore").classList.add("hidden");$("moreBtn").setAttribute("aria-expanded","false");rearm&&armHide()}
 function refreshMore(){
  const box=$("callMore");if(!box)return;
- box.innerHTML='<button id="mDetect" type="button" role="menuitem">Detect device</button><button id="mFull" type="button" role="menuitem">Full screen</button>';
+ const I={
+  share:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M12 13V8m0 0-2.4 2.4M12 8l2.4 2.4"/></svg>',
+  torch:'<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  sound:'<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9.5l5 5m0-5-5 5"/></svg>',
+  detect:'<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M11 18.5h2"/></svg>',
+  full:'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'};
+ const gone=(el)=>!el||el.classList.contains("hidden")||el.classList.contains("ss-h");
+ const on=(el)=>!!el&&(el.getAttribute("aria-pressed")==="true"||el.classList.contains("on"));
+ const tiles=[];
+ const ss=$("ssBtn"),tb=$("callTorch"),ma=$("muteAll");
+ if(!gone(ss))tiles.push(["mShare","c-sky",I.share,on(ss)?"Stop sharing":"Share screen",on(ss)]);
+ if(!gone(tb))tiles.push(["mTorch","c-sun",I.torch,on(tb)?"Flash on":"Flash light",on(tb)]);
+ tiles.push(["mMuteAll","c-rose",I.sound,on(ma)?"Sound muted":"Mute all sound",on(ma)]);
+ tiles.push(["mDetect","c-mint",I.detect,"Fit to device",false]);
  const fs=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
- const f=$("mFull");
- if(f){f.classList.toggle("hidden",!fs);f.textContent=(document.fullscreenElement||document.webkitFullscreenElement)?"Exit full screen":"Full screen"}
+ if(fs)tiles.push(["mFull","c-lilac",I.full,(document.fullscreenElement||document.webkitFullscreenElement)?"Exit full screen":"Full screen",!!(document.fullscreenElement||document.webkitFullscreenElement)]);
+ box.innerHTML='<div class="mt-grab" aria-hidden="true"></div><div class="mt-title">More options</div><div class="mt-grid">'+
+  tiles.map(t=>'<button id="'+t[0]+'" type="button" role="menuitem" class="mt '+t[1]+(t[4]?" is-on":"")+'"><i>'+t[2]+'</i><span>'+t[3]+'</span></button>').join("")+'</div>';
 }
 
 async function toggleFull(){
@@ -3126,7 +3563,7 @@ async function flipCamera(){
   if(!nt){callToast("Couldn't switch camera",1800);return}
   if(nt!==old){
    nt.enabled=wasEnabled;try{nt.contentHint="motion"}catch{}
-   const senders=pc?pc.getSenders().filter(x=>x.track&&x.track.kind==="video"):[];
+   const senders=pc?pc.getSenders().filter(x=>x.track&&x.track.kind==="video"&&!(window.SCSHARE&&SCSHARE.isScreenSender(x))):[];
    for(const sender of senders){try{await sender.replaceTrack(nt)}catch(err){console.warn("replaceTrack failed",err)}}
    stream.removeTrack(old);stream.addTrack(nt);old.onended=null;old.stop();nt.onended=onLocalVideoEnded;
   }else old.enabled=wasEnabled;
@@ -3140,11 +3577,11 @@ async function flipCamera(){
  }
 }
 
-async function applyLevel(){
- const p=pc;if(!p)return;const s=p.getSenders().find(x=>x.track&&x.track.kind==="video");if(!s)return;
+window.__applyLevel=()=>applyLevel();async function applyLevel(){
+ const p=pc;if(!p)return;const s=p.getSenders().find(x=>x.track&&x.track.kind==="video"&&!(window.SCSHARE&&SCSHARE.isScreenSender(x)));if(!s)return;
  try{
   const prm=s.getParameters();if(!prm.encodings||!prm.encodings.length)prm.encodings=[{}];
-  const L=QLEVELS[qLevel],e=prm.encodings[0];e.maxBitrate=L.br;e.scaleResolutionDownBy=L.scale;e.maxFramerate=L.fps;e.active=!videoPaused&&connectedOnce;prm.degradationPreference=qLevel<=1?"maintain-resolution":"balanced";
+  const L=QLEVELS[qLevel],e=prm.encodings[0];e.maxBitrate=L.br;e.scaleResolutionDownBy=L.scale;e.maxFramerate=L.fps;e.active=!videoPaused&&connectedOnce;if(window.SCSHARE&&window.SCSHARE._state&&window.SCSHARE._state.sharing){e.maxFramerate=Math.min(L.fps,12);e.maxBitrate=Math.min(L.br,320000)}prm.degradationPreference=qLevel<=1?"maintain-resolution":"balanced";
   await s.setParameters(prm)
  }catch(err){console.debug("setParameters skipped:",err&&err.name)}
 }
@@ -3162,8 +3599,8 @@ async function pollStats(){
  rep.forEach(r=>{
   if(r.type==="inbound-rtp"&&r.kind==="audio"&&!r.isRemote)inA=r;
   else if(r.type==="outbound-rtp"&&r.kind==="audio"&&!r.isRemote)outA=r;
-  else if(r.type==="outbound-rtp"&&r.kind==="video"&&!r.isRemote)out=r;
-  else if(r.type==="inbound-rtp"&&r.kind==="video"&&!r.isRemote)inb=r;
+  else if(r.type==="outbound-rtp"&&r.kind==="video"&&!r.isRemote){if(!out||(r.bytesSent||0)>=(out.bytesSent||0))out=r}
+  else if(r.type==="inbound-rtp"&&r.kind==="video"&&!r.isRemote){if(!inb||(r.bytesReceived||0)>=(inb.bytesReceived||0))inb=r}
   else if(r.type==="remote-inbound-rtp")r.kind==="video"?rinV=r:rinA=r;
   else if(r.type==="transport"&&r.selectedCandidatePairId)sel=r.selectedCandidatePairId;
   else if(r.type==="candidate-pair")pairs.push(r);
@@ -3274,9 +3711,11 @@ function peer(caller,opts={}){
  stream&&stream.getTracks().forEach(t=>{try{p.addTrack(t,stream)}catch(e){console.warn("addTrack failed",e)}});
  const as=p.getSenders().find(s=>s.track&&s.track.kind==="audio");
  if(as)try{const pr=as.getParameters();(!pr.encodings||!pr.encodings.length)&&(pr.encodings=[{}]);pr.encodings[0].priority="high";pr.encodings[0].networkPriority="high";as.setParameters(pr).catch(cvNoop)}catch{}
+ try{window.SCSHARE&&SCSHARE.attach(p,!!caller)}catch(e){console.warn("screen attach",e)}
  let remoteStream=null;
  p.ontrack=e=>{
   if(p!==pc)return;
+  if(window.SCSHARE&&SCSHARE.onTrack(p,e))return;
   remoteStream||(remoteStream=e.streams&&e.streams[0]||new MediaStream);if(e.track.kind==="audio"){try{if("jitterBufferTarget" in e.receiver)e.receiver.jitterBufferTarget=160}catch(_e){}}
   if(!(e.streams&&e.streams[0])&&!remoteStream.getTracks().some(t=>t.id===e.track.id))remoteStream.addTrack(e.track);
   const r=$("remote");r.srcObject!==remoteStream&&(r.srcObject=remoteStream);
@@ -3355,7 +3794,7 @@ function watchCallState(){
     try{
      if(d.restartRelay&&!calleeHardened&&stream){calleeHardened=true;peer(false,{relayOnly:true})}
      const p=pc;if(!p)return;
-     await p.setRemoteDescription(d.restartOffer);await addQueuedCandidates();
+     await p.setRemoteDescription(d.restartOffer);await addQueuedCandidates();try{window.SCSHARE&&SCSHARE.prepAnswer(p)}catch(e){}
      const ans=await p.createAnswer();await p.setLocalDescription(ans);
      await setDoc(D("call_state",id),{restartAnswer:{type:ans.type,sdp:ans.sdp},restartAnswerSeq:d.restartSeq},{merge:true})
     }catch(e){console.warn("Applying reconnect offer failed:",e)}
@@ -3383,7 +3822,7 @@ async function attemptHardReconnect(){
  hardReconnectDone=true;
  try{
   console.log("Escalating to a relay-only (TURN) reconnect…");
-  const p=peer(true,{relayOnly:true}),offer=await p.createOffer({iceRestart:true,offerToReceiveAudio:true,offerToReceiveVideo:callIsVideo});
+  const p=peer(true,{relayOnly:true}),offer=await p.createOffer({iceRestart:true,offerToReceiveAudio:true,...(callIsVideo?{offerToReceiveVideo:true}:{})});
   await p.setLocalDescription(offer);mySeq++;
   await setDoc(D("call_state",callId),{restartOffer:{type:offer.type,sdp:offer.sdp},restartSeq:mySeq,restartRelay:true},{merge:true});applyLevel()
  }catch(e){console.warn("Relay-only reconnect failed:",e)}
@@ -3433,7 +3872,7 @@ async function start(video){
  prepareStream();setupCallScreen(video,hasV);setCallState("Calling…",false);
  stopCallTimer();startRing("back");showCallScreen();
  try{
-  if(!await authP)throw new Error("no-server");await prep;const p=peer(true),offer=await p.createOffer({offerToReceiveAudio:true,offerToReceiveVideo:video});
+  if(!await authP)throw new Error("no-server");await prep;const p=peer(true),offer=await p.createOffer({offerToReceiveAudio:true,...(video?{offerToReceiveVideo:true}:{})});
   await p.setLocalDescription(offer);applyLevel();
   const wr1=setDoc(D("active_calls",partnerId),{caller:myId,type:video?"video":"audio",offer:{type:offer.type,sdp:offer.sdp},callId,timestamp:nowSrv()});
   const wr2=setDoc(D("call_state",callId),{status:"calling",caller:myId,callee:partnerId,createdAt:nowSrv()},{merge:true});
@@ -3466,7 +3905,7 @@ async function acceptCall(){
  prepareStream();setupCallScreen(callStartedVideo,hasV);setCallState("Connecting…",false);
  stopCallTimer();stopRing();showCallScreen();armConnectTimer();
  try{
-  if(!await authP)throw new Error("no-server");await prep;const p=peer(false);watch(d.caller);await p.setRemoteDescription(d.offer);await addQueuedCandidates();
+  if(!await authP)throw new Error("no-server");await prep;const p=peer(false);watch(d.caller);await p.setRemoteDescription(d.offer);await addQueuedCandidates();try{window.SCSHARE&&SCSHARE.prepAnswer(p)}catch(e){}
   const answer=await p.createAnswer();await p.setLocalDescription(answer);applyLevel();
   const wr=Promise.all([setDoc(D("call_answers",callId),{answer:{type:answer.type,sdp:answer.sdp}}),setDoc(D("call_state",callId),{status:"answering"},{merge:true})]);
   watchCallState();await wr;
@@ -3492,6 +3931,7 @@ async function finishCall(status="ended",opts={}){
  }
 }
 function reset(){
+ try{window.SCSHARE&&SCSHARE.reset()}catch(e){}
  dropWarm();releaseCallWakeLock();nativeStop();muteAll=false;setMuteUI();stopCallTimer();stopRing();stopStats();
  [ctlTimer,connectTimer,stallTimer,noAnswerTimer,recoverTimer,iceFailTimer,toastTimer,endTimer].forEach(clearTimeout);
  stallTimer=null;ctlTimer=connectTimer=noAnswerTimer=recoverTimer=iceFailTimer=toastTimer=endTimer=null;
@@ -3511,6 +3951,7 @@ function reset(){
 }
 
 (function initCallUI(){
+ try{window.SCSHARE&&SCSHARE.init({toast:callToast,active:()=>callActive&&!callEnded,connected:()=>connectedOnce,isVideo:()=>callIsVideo})}catch(e){console.warn("screen init",e)}
  call.addEventListener("pointerdown",e=>{tapDown={x:e.clientX,y:e.clientY,id:e.pointerId};ctlVisible&&armHide()},{passive:true});
  call.addEventListener("pointerup",e=>{
   const d=tapDown;tapDown=null;if(!d||d.id!==e.pointerId||!callActive)return;
@@ -3556,6 +3997,9 @@ function reset(){
   switch(b.id){
    case"mDetect":detectDevice();break;
    case"mFull":toggleFull();break;
+   case"mShare":$("ssBtn")&&$("ssBtn").click();break;
+   case"mTorch":$("callTorch")&&$("callTorch").click();break;
+   case"mMuteAll":$("muteAll")&&$("muteAll").click();break;
   }
   closeMore()
  })
@@ -5597,7 +6041,7 @@ document.addEventListener("click",function(e){
 (function(){
 "use strict";
 var reg=null,swState="pending",asked=false,ka=null,lock=false;
-var SW_SRC="/* Secure Cloud service worker: lets the page show system notifications (sound + vibration)\n   and handles taps. Keep this file next to index.html. */\nself.addEventListener(\"install\",function(){self.skipWaiting()});\nself.addEventListener(\"activate\",function(e){e.waitUntil(self.clients.claim())});\nself.addEventListener(\"push\",function(e){\n var d={};try{d=e.data?e.data.json():{}}catch(x){try{d={body:e.data.text()}}catch(y){}}\n var n=d.notification||d;\n e.waitUntil(self.registration.showNotification(n.title||\"Secure Cloud\",{body:n.body||\"New message\",tag:\"chat-msg\",renotify:true,vibrate:[200,100,200,100,200],silent:false}));\n});\nself.addEventListener(\"notificationclick\",function(e){\n e.notification.close();\n e.waitUntil(self.clients.matchAll({type:\"window\",includeUncontrolled:true}).then(function(l){\n  for(var i=0;i<l.length;i++){if(\"focus\" in l[i])return l[i].focus()}\n  return self.clients.openWindow(self.registration.scope)\n }));\n});\n";
+var SW_SRC="/* Secure Cloud service worker v2: system notifications (sound + vibration) for index.html and tap handling.\n   Keep this file next to index.html and named exactly \"sw.js\". No caching on purpose, so index.html is never served stale. */\nvar SCOPE=self.registration.scope;\nfunction inScope(u){return typeof u===\"string\"&&u.indexOf(SCOPE)===0}\nself.addEventListener(\"install\",function(){self.skipWaiting()});\nself.addEventListener(\"activate\",function(e){e.waitUntil(self.clients.claim())});\nself.addEventListener(\"push\",function(e){\n var d={};try{d=e.data?e.data.json():{}}catch(x){try{d={body:e.data.text()}}catch(y){}}\n var n=d.notification||d;\n e.waitUntil(self.registration.showNotification(n.title||\"Secure Cloud\",{body:n.body||\"New message\",tag:\"chat-msg\",renotify:true,vibrate:[200,100,200,100,200],silent:n.silent===true}));\n});\nself.addEventListener(\"notificationclick\",function(e){\n e.notification.close();\n e.waitUntil(self.clients.matchAll({type:\"window\",includeUncontrolled:true}).then(function(l){\n  var mine=l.filter(function(c){return inScope(c.url)});\n  var pick=mine.filter(function(c){return c.visibilityState===\"visible\"})[0]||mine[0];\n  if(pick&&\"focus\" in pick)return pick.focus();\n  return self.clients.openWindow(SCOPE);\n }));\n});\n";
 function getSw(){try{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([SW_SRC],{type:"text/javascript"}));a.download="sw.js";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)}catch(e){}}
 function on(k,d){try{var v=localStorage.getItem(k);return v===null?d:v==="1"}catch(e){return d}}
 try{
@@ -8279,13 +8723,13 @@ if(!app||!msgs)return;
 var st=document.createElement("style");
 st.textContent=
 "#drawCv{position:absolute;inset:0;width:100%;height:100%;z-index:28;touch-action:none;display:none;cursor:crosshair;-webkit-user-select:none;user-select:none}"+
-"#drawBar{position:absolute;top:0;left:0;right:0;z-index:29;display:none;align-items:center;justify-content:space-evenly;box-sizing:border-box;background:linear-gradient(115deg,var(--header-from,#0f766e),var(--header-mid,var(--header-from,#0f766e)) 55%,var(--header-to,var(--accent-2,#14b8a6)))!important;background-size:200% 200%;animation:headerSheen 12s ease-in-out infinite;color:#fff;box-shadow:0 3px 18px #00000029}"+
+"#drawBar{position:absolute;top:0;left:0;right:0;z-index:55;display:none;align-items:center;justify-content:space-evenly;box-sizing:border-box;background:linear-gradient(115deg,var(--header-from,#0f766e),var(--header-mid,var(--header-from,#0f766e)) 55%,var(--header-to,var(--accent-2,#14b8a6)))!important;background-size:200% 200%;animation:headerSheen 12s ease-in-out infinite;color:#fff;box-shadow:0 3px 18px #00000029}"+
 "#drawBar button{position:relative;width:clamp(34px,10.6vw,44px);height:clamp(34px,10.6vw,44px);border-radius:50%;border:0;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;padding:0}"+
 "#drawBar button svg{width:clamp(20px,6vw,24px);height:clamp(20px,6vw,24px);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"+
 "#drawBar button.on{background:rgba(255,255,255,.26)}"+
 "#drawBar button[disabled]{opacity:.35}"+
 "#drawBar .dcol{position:absolute;right:5px;bottom:5px;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-sizing:border-box}"+
-"#drawPop{position:absolute;left:10px;right:10px;margin:0 auto;max-width:340px;z-index:29;display:none;background:#fff;color:#111827;border-radius:16px;box-shadow:0 12px 40px #0003;padding:14px;font:14px/1.3 system-ui,sans-serif}"+
+"#drawPop{position:absolute;left:10px;right:10px;margin:0 auto;max-width:340px;z-index:56;display:none;background:#fff;color:#111827;border-radius:16px;box-shadow:0 12px 40px #0003;padding:14px;font:14px/1.3 system-ui,sans-serif}"+
 "#drawPop .row{display:flex;align-items:center;gap:10px;margin-bottom:12px}"+
 "#drawPop .row:last-child{margin-bottom:0}"+
 "#drawPop label{width:54px;font-weight:600;font-size:12px;color:#475569}"+
@@ -8302,10 +8746,11 @@ st.textContent=
 "#drawPop #pClr{flex:1;padding:10px;border-radius:12px;border:1.5px solid #fecaca;background:#fef2f2;color:#b91c1c;font-weight:700;font-size:13px}#drawPop #pClr.ask{background:#b91c1c;color:#fff;border-color:#b91c1c}"+
 "#drawBar.in{animation:dbIn .22s ease-out both}@keyframes dbIn{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}"+
 "#drawPop.in{animation:dpIn .16s ease-out both}@keyframes dpIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}"+
+"#app.drawOn #chatHeader{visibility:hidden!important}"+
 "#messages .bubble.mx-b.mx-draw{width:min(var(--dw,300px),100%)!important;max-width:100%!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}#messages .bubble.mx-b.mx-draw:before,#messages .bubble.mx-b.mx-draw:after{display:none!important}#messages .bubble .mx.mx-draw .mx-thumb{background:transparent!important;border-radius:0!important}"+
 "#messages .bubble .mx.mx-draw{width:100%!important;max-width:none!important}"+
 "#messages .bubble .mx.mx-draw .mx-thumb img{object-fit:contain}"+
-"#drawToast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:29;display:none;max-width:84%;background:rgba(15,23,42,.88);color:#fff;padding:9px 16px;border-radius:999px;font:13px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none}";
+"#drawToast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:56;display:none;max-width:84%;background:rgba(15,23,42,.88);color:#fff;padding:9px 16px;border-radius:999px;font:13px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none}";
 document.head.appendChild(st);
 
 /* ---------- DOM ---------- */
@@ -8452,7 +8897,7 @@ $("pClr").onclick=function(){var b=this;
  clearTimeout(clrTm);b.classList.remove("ask");b.textContent="Meri poori drawing mita do";
  mine.forEach(function(id){delete strokes[id];delete D.me[id]});mine=[];redo=[];ustack=[];sel=null;rebuild();pubMine();syncUI();openPop(false);toast("Tumhari drawing mita di")};
 /* ---------- hide / send ---------- */
-function applyHid(){["dBrush","dUndo","dRedo","dEras","dMove"].forEach(function(id){var e=$(id);if(e)e.style.display=hid?"none":""});
+function applyHid(){app.classList.toggle("drawOn",!!active&&!hid);["dBrush","dUndo","dRedo","dEras","dMove"].forEach(function(id){var e=$(id);if(e)e.style.display=hid?"none":""});
  var hb=$("dHide");hb.innerHTML=hid?I.eye:I.eyeoff;hb.setAttribute("aria-label",hid?"Show drawing":"Hide drawing");hb.title=hid?"Drawing dikhao":"Drawing chhupao";hb.classList.toggle("on",hid)}
 function setHidden(v){if(!active||hid===v)return;hid=v;
  if(v){openPop(false);if(mv&&mv.pt)clearTimeout(mv.pt);mv=null;cv.style.display="none";bar.style.display="none";lock(false)}
@@ -8703,5 +9148,248 @@ var last=0;function act(){var n=Date.now();if(n-last<400&&!idle)return;last=n;po
 ["pointerdown","touchstart","touchmove","keydown","wheel","scroll","mousemove"].forEach(function(e){document.addEventListener(e,act,{passive:true,capture:true})});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)poke()});
 poke()})();</script>
+<style id="pro-layout-v6">
+/* ===== CALL SCREEN: 5 primary controls + labels, everything else lives in "More" ===== */
+#call #muteAll,#call #callTorch,#call #ssBtn{display:none!important}
+#call .cv-bar{gap:30px;padding-top:56px;background:linear-gradient(to top,rgba(8,10,20,.82) 8%,rgba(8,10,20,.35) 60%,rgba(8,10,20,0))}
+#call .cv-row{position:relative;gap:clamp(8px,2.6vw,14px);flex-wrap:nowrap!important;padding-bottom:2px}
+#call .cv-morewrap{position:static}
+#call .cv-btn{width:clamp(44px,12.6vw,54px);height:clamp(44px,12.6vw,54px);background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);box-shadow:0 6px 16px -6px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .16s cubic-bezier(.3,1.6,.5,1),background .18s,color .18s}
+#call .cv-btn:active{transform:scale(.9)}
+#call .cv-btn::after{content:attr(data-lbl);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font:600 10.5px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.02em;color:rgba(255,255,255,.82);white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#call .cv-btn.is-off::after{content:attr(data-off)}
+#call #speaker.is-off::after,#call #speaker.loud::after{content:attr(data-lbl)}
+#call .cv-btn[aria-expanded=true]{background:#fff;color:#0f172a;border-color:#fff}
+#call .cv-btn.is-off,#call #speaker.loud,#call #lcBtn.is-on{background:#fff;color:#0f172a;border-color:#fff}
+#call #mute.is-off{background:linear-gradient(135deg,#fecdd3,#fda4af);color:#9f1239;border-color:transparent}
+#call .cv-btn.is-off::after{color:#fff}
+#call #lcBadge{top:-3px;right:-3px}
+#call .cv-end{height:54px;min-width:min(210px,58vw);background:linear-gradient(135deg,#fb4a5c,#e11d2e);box-shadow:0 10px 26px -6px rgba(225,29,46,.6),inset 0 1px 0 rgba(255,255,255,.28);font-size:15px;font-weight:700;transition:transform .16s cubic-bezier(.3,1.6,.5,1)}
+#call .cv-end:active{transform:scale(.95)}
+#call .cv-end.armed{background:#fff}
+#call .cv-top{padding-left:24px;padding-right:24px}
+@media (max-height:480px){#call .cv-bar{gap:22px}}
+
+/* "More options" sheet: soft glass, pastel tiles */
+#call .cv-more{left:0!important;right:0!important;margin:0 auto!important;width:min(300px,calc(100vw - 32px))!important;min-width:0!important;max-width:none!important;bottom:calc(100% + 16px)!important;padding:8px 12px 14px!important;border-radius:26px!important;background:rgba(14,18,32,.88)!important;border:1px solid rgba(255,255,255,.14)!important;-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);box-shadow:0 24px 60px -8px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.12)!important;transform-origin:50% 100%!important}
+#call .cv-more .mt-grab{width:36px;height:4px;border-radius:4px;background:rgba(255,255,255,.28);margin:2px auto 10px}
+#call .cv-more .mt-title{font:700 12px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55);text-align:center;margin-bottom:12px}
+#call .cv-more .mt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#call .cv-more button.mt{display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;width:auto;min-height:0;padding:11px 4px 9px!important;border-radius:18px!important;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.08)!important;color:#f1f5f9;text-align:center;font:600 11px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;transition:transform .15s cubic-bezier(.3,1.6,.5,1),background .15s}
+#call .cv-more button.mt:active{transform:scale(.93);background:rgba(255,255,255,.14)!important}
+#call .cv-more button.mt i{width:42px;height:42px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-style:normal;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px -6px rgba(0,0,0,.6)}
+#call .cv-more button.mt svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#call .cv-more button.mt span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#call .mt.c-sky i{background:linear-gradient(145deg,#bae6fd,#7dd3fc);color:#075985}
+#call .mt.c-sun i{background:linear-gradient(145deg,#fef08a,#fcd34d);color:#854d0e}
+#call .mt.c-rose i{background:linear-gradient(145deg,#fecdd3,#fda4af);color:#9f1239}
+#call .mt.c-mint i{background:linear-gradient(145deg,#bbf7d0,#86efac);color:#166534}
+#call .mt.c-lilac i{background:linear-gradient(145deg,#e9d5ff,#c4b5fd);color:#5b21b6}
+#call .cv-more button.mt.is-on{background:rgba(255,255,255,.16)!important;border-color:rgba(255,255,255,.4)!important}
+#call .cv-more button.mt.is-on i{box-shadow:0 0 0 2px #fff,0 0 16px rgba(255,255,255,.45)}
+
+/* ===== CHAT 3-DOTS MENU: everyday items visible, the rest folded into "Advanced" ===== */
+#menu .mn-fold{display:flex!important;align-items:center;gap:6px;width:100%;margin:2px 0;padding:8px 9px 6px;cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;border:0;text-align:left;font:800 9.5px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--cp-acc,#be185d) 70%,#64748b)!important;min-height:0!important;transform:none!important}
+#menu .mn-fold::before{content:"";width:5px;height:5px;border-radius:50%;background:linear-gradient(135deg,var(--cp-acc,#be185d),#f97316);flex-shrink:0}
+#menu .mn-fold::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s ease}
+#menu.adv-open .mn-fold::after{transform:rotate(-135deg) translate(-1px,-1px)}
+#menu .mn-fold:active{background:color-mix(in srgb,var(--cp-acc,#be185d) 8%,#fff);border-radius:9px}
+#menu:not(.adv-open) .mn-adv{display:none!important}
+#menu .mn-adv.mn-sec{display:none!important}
+
+/* message long-press sheet: Reply / Copy / Select first, rarer ones behind "More" */
+#actions .act-fold{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:8px 12px;margin:2px 0;border:0;border-radius:12px;background:transparent;color:#64748b;font:700 12px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.04em;cursor:pointer}
+#actions .act-fold::after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+#actions.adv-open .act-fold::after{transform:rotate(-135deg) translate(-1px,-1px)}
+#actions:not(.adv-open) .act-adv{display:none!important}
+</style>
+<script id="pro-layout-v6-js">
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+function guard(f){try{f()}catch(e){}}
+/* chat menu: rebuild into  Chat / Modes / Advanced(folded) / Danger zone */
+guard(function(){
+ var m=$("menu");if(!m||m.__v6)return;m.__v6=1;
+ var head=m.querySelector(".mn-head");
+ Array.prototype.slice.call(m.querySelectorAll(".mn-sec,.mn-fold")).forEach(function(s){s.remove()});
+ function sec(t,d){var s=document.createElement("div");s.className="mn-sec"+(d?" mn-sec-d":"");s.textContent=t;return s}
+ function group(t,ids,o){
+  o=o||{};var els=ids.map($).filter(Boolean);if(!els.length)return;
+  if(o.fold){
+   var f=document.createElement("button");f.type="button";f.className="mn-fold";f.setAttribute("aria-expanded","false");f.textContent=t;
+   f.onclick=function(e){e.stopPropagation();var on=m.classList.toggle("adv-open");f.setAttribute("aria-expanded",on?"true":"false");try{navigator.vibrate&&navigator.vibrate(6)}catch(x){}
+    if(on)setTimeout(function(){try{m.scrollTo({top:m.scrollHeight,behavior:"smooth"})}catch(x){}},60)};
+   m.appendChild(f);
+  }else m.appendChild(sec(t,o.danger));
+  els.forEach(function(b){if(o.fold)b.classList.add("mn-adv");m.appendChild(b)});
+ }
+ group("Chat",["linkBtn","commentBtn","themeBtn","shMenuBtn"]);
+ group("Modes",["restrictBtn","loveBtn","petBtn"]);
+ group("Advanced",["fsBtn","freshBtn","clearCacheBtn","bgModeBtn"],{fold:1});
+ var used={};["linkBtn","commentBtn","themeBtn","shMenuBtn","restrictBtn","loveBtn","petBtn","fsBtn","freshBtn","clearCacheBtn","bgModeBtn","clearChat","logoutBtn","crashBtn"].forEach(function(i){used[i]=1});
+ var rest=Array.prototype.slice.call(m.children).filter(function(c){return c.tagName==="BUTTON"&&!used[c.id]&&!c.classList.contains("mn-fold")});
+ if(rest.length){m.appendChild(sec("More"));rest.forEach(function(b){m.appendChild(b)})}
+ group("Danger zone",["clearChat","logoutBtn","crashBtn"],{danger:1});
+ if(head)m.insertBefore(head,m.firstChild);
+ /* always reopen collapsed */
+ new MutationObserver(function(){if(m.classList.contains("hidden")&&m.classList.contains("adv-open")){m.classList.remove("adv-open");var f=m.querySelector(".mn-fold");f&&f.setAttribute("aria-expanded","false")}}).observe(m,{attributes:true,attributeFilter:["class"]});
+});
+/* message action sheet */
+guard(function(){
+ var a=$("actions");if(!a||a.__v6)return;a.__v6=1;
+ var box=a.firstElementChild;if(!box)return;
+ var adv=["saveMsg","pinMsg"].map($).filter(Boolean);if(!adv.length)return;
+ var t=document.createElement("button");t.type="button";t.className="act-fold";t.textContent="More";
+ t.onclick=function(e){e.stopPropagation();a.classList.toggle("adv-open");t.textContent=a.classList.contains("adv-open")?"Less":"More"};
+ box.insertBefore(t,adv[0]);
+ adv.forEach(function(b){b.classList.add("act-adv")});
+ new MutationObserver(function(){if(a.classList.contains("hidden")&&a.classList.contains("adv-open")){a.classList.remove("adv-open");t.textContent="More"}}).observe(a,{attributes:true,attributeFilter:["class"]});
+});
+})();
+</script>
+
+<style id="design-pass-v7">
+/* ===== Design pass v7: sirf additive polish, koi feature/logic nahi badla ===== */
+
+/* 1) Menu: "Advanced" ab saaf clickable row hai (chevron dikhta hai), aur description kat-ti nahi */
+#menu{width:min(318px,calc(100vw - 20px))!important;max-width:none!important}
+#menu .mn-fold{width:100%!important;box-sizing:border-box;min-height:36px}
+#menu .mn-fold::after{opacity:1!important;width:8px!important;height:8px!important;margin-right:8px;border-right:2px solid currentColor!important;border-bottom:2px solid currentColor!important;border-top:0!important;border-left:0!important;flex-shrink:0;transform:rotate(45deg) translate(-2px,-2px)!important;transition:transform .2s ease}
+#menu.adv-open .mn-fold::after{transform:rotate(-135deg) translate(-2px,-2px)!important}
+#menu button small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.3!important;font-size:10.5px!important}
+
+/* 2) Inbox: khaali list me ab guidance dikhta hai (0.7s baad, loading ke dauran flash nahi) */
+#ibList:empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:84px 32px 0}
+#ibList:empty::before{content:"Abhi koi chat nahi";font:700 17px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#334155;animation:dp7in .35s ease .7s both}
+#ibList:empty::after{content:"Naya message aate hi yahan dikhega";margin-top:6px;font:500 13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#64748b;animation:dp7in .35s ease .8s both}
+@keyframes dp7in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* 3) Incoming call: Accept / Decline ke neeche label, thodi zyada spacing */
+#incoming{gap:20px!important}
+#incoming .flex.gap-8{gap:76px!important;margin-top:14px;padding-bottom:26px}
+#incoming #reject,#incoming #accept{position:relative;overflow:visible!important;width:66px;height:66px}
+#incoming #reject::after,#incoming #accept::after{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);font:600 12.5px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e2e8f0;white-space:nowrap;letter-spacing:.2px}
+#incoming #reject::after{content:"Decline"}
+#incoming #accept::after{content:"Accept"}
+
+/* 4) Avatar placeholder: neela emoji ki jagah theme ke saath milta safed silhouette */
+#dpPlaceholder,#callAvatarInitial,#callerAvatarInitial{filter:grayscale(1) brightness(3)}
+
+/* 5) Keyboard / switch-access users ke liye saaf focus ring */
+#app button:focus-visible,#app [role=button]:focus-visible,#app a:focus-visible,#app select:focus-visible,#app summary:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px color-mix(in srgb,var(--cp-acc,#be185d) 75%,transparent)}
+#app textarea:focus-visible,#app input:focus-visible{outline:2px solid color-mix(in srgb,var(--cp-acc,#be185d) 80%,#fff);outline-offset:1px}
+
+/* 6) Jin logon ne phone me "animations kam karo" on kiya hai unke liye shaant mode */
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+<style id="call-perf">
+/* Call ke time: live video ke upar blur (backdrop-filter) har frame dobara banta tha -> lag. Ab blur nahi, look wahi. */
+#call .cv-btn,#call #tapPlay,#call .cv-more,#call #muteAll,#call #mvZoom,#call .cv-top,#call .cv-bar,#call .cv-toast,#call .cv-pill,#call .cv-stats,
+#call #ssTools,#call #ssTools button,#ssStage #ssClose,#ssBanner,#ssPeerPill,#call #lcBtn,#call #liveChat,#call #liveChat *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#call .cv-more{background:rgba(9,16,30,.97)!important}
+/* video apni GPU layer par; baaki UI uske upar alag */
+#call .cv-main,#ssStage #ssVideo{transform:translateZ(0);backface-visibility:hidden}
+#call .cv-pip{will-change:left,top}
+#ssStage #ssDraw{will-change:contents}
+/* Call screen poori screen dhakti hai: uske peeche ki page ki animations call ke dauran ruki rehti hain (hatati nahi),
+   call khatam hote hi wahin se phir chalti hain. */
+html.in-call #chat,html.in-call #chat *,html.in-call #login,html.in-call #login *,html.in-call #pwLogin,html.in-call #pwLogin *,
+html.in-call #inbox,html.in-call #inbox *,html.in-call body>.login-bg,html.in-call body>.login-petals,html.in-call body>.login-petals *{animation-play-state:paused!important}
+/* three-dots menu: chhota aur compact */
+#call .cv-more{width:min(232px,calc(100vw - 32px))!important;padding:6px 8px 8px!important;border-radius:18px!important}
+#call .cv-more .mt-grab{width:28px!important;height:3px!important;margin:1px auto 6px!important}
+#call .cv-more .mt-title{font-size:9.5px!important;margin-bottom:7px!important}
+#call .cv-more .mt-grid{gap:6px!important}
+#call .cv-more button.mt{gap:4px!important;padding:7px 2px 6px!important;border-radius:13px!important;font-size:9.5px!important}
+#call .cv-more button.mt i{width:30px!important;height:30px!important;border-radius:10px!important}
+#call .cv-more button.mt svg{width:16px!important;height:16px!important}
+</style>
+<script>
+(function(){
+ var c=document.getElementById("call"),root=document.documentElement;if(!c)return;
+ function sync(){var on=!c.classList.contains("hidden");if(root.classList.contains("in-call")!==on)root.classList.toggle("in-call",on)}
+ try{new MutationObserver(sync).observe(c,{attributes:true,attributeFilter:["class"]})}catch(e){}
+ sync();
+})();
+</script>
+<style id="smooth-lite-v8">
+/* ===== Smooth-lite v8: sirf additive. Sirf transform/opacity/scale, chhote durations, koi blur/infinite animation nahi ===== */
+/* 1) Tap delay hatao + har button par halka press feel (zero-specificity: purane rules ko override nahi karta) */
+:where(button,[role=button],a,label,summary,select,input[type=checkbox],input[type=radio]){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:where(button:not(:disabled),[role=button]){transition:scale .14s cubic-bezier(.3,1.4,.5,1),opacity .18s ease}
+:where(button:not(:disabled),[role=button]):active{scale:.95}
+/* 2) Inbox rows + chips: dabane par halka dhans, chhodne par smooth wapas */
+.ib-row{transition:background .18s ease,scale .16s cubic-bezier(.3,1.4,.5,1)}
+.ib-row:active{scale:.985}
+#ibUnreadChip,.ib-chips>*{transition:scale .15s cubic-bezier(.3,1.4,.5,1),background .18s ease,opacity .18s ease}
+/* 3) Inbox / password-login / media preview / lock screen aate waqt halka fade */
+@keyframes v8Fade{from{opacity:0}to{opacity:1}}
+@keyframes v8Rise{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+#inbox:not(.hidden),#pwLogin:not(.hidden),#mxPrev:not(.hidden),#scLock:not(.hidden){animation:v8Fade .26s ease}
+#mxPrev:not(.hidden) #mxPrevBody{animation:v8Rise .3s cubic-bezier(.22,1,.36,1)}
+/* 4) Inputs: focus par halka smooth glow */
+:where(input,textarea,select){transition:box-shadow .2s ease,border-color .2s ease,background-color .2s ease}
+/* 5) Scroll: edge par jhatka/pull-refresh nahi, scrolling gpu-smooth */
+#messages,#ibList,#menu,#actions>div,.mx-sheet{overscroll-behavior:contain}
+#messages{-webkit-overflow-scrolling:touch}
+/* 6) Images / media jab load hon to achanak pop na ho */
+#messages img,#messages video{transition:opacity .25s ease}
+/* 7) Animation kam karne wale users ke liye sab band */
+@media(prefers-reduced-motion:reduce){#inbox,#pwLogin,#mxPrev,#scLock,#mxPrevBody{animation:none!important}:where(button,[role=button]):active,.ib-row:active{scale:1}}
+</style>
+<style id="smooth-rich-v9">
+/* ===== Smooth-rich v9: zyada animation, par sirf GPU wali (opacity/translate/scale). Blur ya infinite loop nahi -> page hang nahi hoga ===== */
+@keyframes v9Pop{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+@keyframes v9Badge{0%{scale:.4}60%{scale:1.25}100%{scale:1}}
+/* 1) Har popup/sheet ke peeche ka parda halka fade-in (andar ka box pehle se animate hota hai) */
+.modal:not(.hidden):not(#actions),#stSheet:not(.hidden),#linkModal:not(.hidden),#commentModal:not(.hidden),#bioModal:not(.hidden),#musicModal:not(.hidden){animation:v8Fade .22s ease}
+/* 2) Inbox: rows ek ke baad ek upar uthti hain (sirf pehli baar khulne par), avatar pop karta hai */
+#ibList.v8-in>.ib-row{animation:v8Rise .45s cubic-bezier(.22,1,.36,1) backwards}
+#ibList.v8-in>.ib-row:nth-child(1){animation-delay:.02s}#ibList.v8-in>.ib-row:nth-child(2){animation-delay:.06s}
+#ibList.v8-in>.ib-row:nth-child(3){animation-delay:.10s}#ibList.v8-in>.ib-row:nth-child(4){animation-delay:.14s}
+#ibList.v8-in>.ib-row:nth-child(5){animation-delay:.18s}#ibList.v8-in>.ib-row:nth-child(6){animation-delay:.22s}
+#ibList.v8-in>.ib-row:nth-child(7){animation-delay:.26s}#ibList.v8-in>.ib-row:nth-child(n+8){animation-delay:.30s}
+#ibList.v8-in .ib-av{animation:v9Pop .5s cubic-bezier(.34,1.56,.64,1) .12s backwards}
+#ibList.v8-in .ib-b{animation:v9Badge .55s cubic-bezier(.34,1.56,.64,1) .3s backwards}
+.ib-row{content-visibility:auto;contain-intrinsic-size:auto 68px}
+@media(hover:hover){.ib-row:hover{background:#fdf2f8}}
+/* 3) Login / password-login: fields ek ke baad ek aate hain */
+#login:not(.hidden) .login-sheet .field,#pwLogin:not(.hidden) .pw-sheet .field{animation:v8Rise .5s cubic-bezier(.22,1,.36,1) .25s backwards}
+#login:not(.hidden) .login-sheet .field+.field,#pwLogin:not(.hidden) .pw-sheet .field+.field{animation-delay:.33s}
+#login:not(.hidden) .login-sheet .field+.field+.field,#pwLogin:not(.hidden) .pw-sheet .field+.field+.field{animation-delay:.41s}
+#pwLogin:not(.hidden) .pw-sheet{animation:v8Rise .45s cubic-bezier(.22,1,.36,1)}
+/* 4) Composer: type karte waqt halka theme-rang ka glow */
+:where(#composer){transition:box-shadow .3s ease}
+#composer:focus-within{box-shadow:0 -8px 24px -12px color-mix(in srgb,var(--cp-acc,#be185d) 50%,transparent)}
+/* 5) Toast: neeche se halka uthkar aata hai */
+#miniToast.show{animation:v8Rise .3s cubic-bezier(.22,1,.36,1)}
+@media(prefers-reduced-motion:reduce){.modal,#stSheet,#linkModal,#commentModal,#bioModal,#musicModal,#ibList>.ib-row,#ibList .ib-av,#ibList .ib-b,.field,#pwLogin .pw-sheet,#miniToast{animation:none!important}}
+</style>
+<script id="smooth-rich-v9-js">
+(function(){
+ try{
+  var box=document.getElementById("ibList"),ib=document.getElementById("inbox");if(!box||!ib)return;
+  var done=false,tm;
+  new MutationObserver(function(){
+   if(done||!box.querySelector(".ib-row"))return;
+   done=true;box.classList.add("v8-in");clearTimeout(tm);
+   tm=setTimeout(function(){box.classList.remove("v8-in")},1100);
+  }).observe(box,{childList:true});
+  new MutationObserver(function(){
+   if(ib.classList.contains("hidden")){done=false;box.classList.remove("v8-in")}
+  }).observe(ib,{attributes:true,attributeFilter:["class"]});
+ }catch(e){}
+})();
+</script>
+<script id="sw-clear-notes">
+/* App wapas khulte hi purani "New message" notification hata do */
+document.addEventListener("visibilitychange",function(){
+ if(document.hidden||!navigator.serviceWorker)return;
+ try{navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.getNotifications)r.getNotifications({tag:"chat-msg"}).then(function(l){l.forEach(function(n){n.close()})})}).catch(function(){})}catch(e){}
+});
+</script>
 </body>
 </html>
