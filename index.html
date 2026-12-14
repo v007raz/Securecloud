@@ -8804,8 +8804,27 @@ var strokes={},lastT=0,mine=[],redo=[],liveRemote={},cur=null,liveTimer=0,gen=0,
 var ustack=[],sel=null,mv=null;
 var sid=0,pdoc=null,plive=null,subbed={},syncOk=false,D={me:{},p:{}},lastPD="";
 
-function K(){return window.__syncKV}
 function ids(){var f=window.__appFb;return f&&f.ids?f.ids():{me:"",partner:"",room:""}}
+/* ---------- fast live transport: Realtime Database (Firestore = fallback) ---------- */
+var lastRevD={},lastTsD={},rtSubs={},rtUns={};
+function rtPath(room,n){return"presence/~dr~"+String(room||"").replace(/[^A-Za-z0-9_-]/g,"_")+"/"+n}
+function feedRt(n,d){if(!d||typeof d!=="object")return;if(d.rev&&d.rev===lastRevD[n])return;
+ var t=+d.ts||0;if(t&&t<(lastTsD[n]||0))return;lastTsD[n]=Math.max(lastTsD[n]||0,t);if(d.rev)lastRevD[n]=d.rev;
+ try{rtSubs[n]&&rtSubs[n](d)}catch(e){console.warn("Draw apply failed",n,e)}}
+function bindRt(n){var f=window.__appFb,i=ids();if(!f||!f.rtdb||!i.room)return;
+ var cr=rtUns[n];if(cr&&cr.room===i.room)return;if(cr&&cr.u){try{cr.u()}catch(e){}}
+ var rec={room:i.room,u:null};rtUns[n]=rec;
+ Promise.resolve(f.presenceReady).then(function(){if(rtUns[n]!==rec)return;
+  rec.u=f.onValue(f.ref(f.rtdb,rtPath(rec.room,n)),function(sn){feedRt(n,sn.val())},function(e){console.warn("Draw RTDB listen failed",n,e)})})}
+setInterval(function(){Object.keys(rtSubs).forEach(bindRt)},700);
+var HK={
+ pub:function(n,o){var f=window.__appFb,i=ids();if(!f||!i.room||!i.me)return Promise.resolve();
+  var r=Date.now()+"-"+Math.random().toString(36).slice(2,8);lastRevD[n]=r;
+  var body;try{body=JSON.parse(JSON.stringify(Object.assign({},o,{by:i.me,ts:Date.now(),rev:r})))}catch(e){return Promise.resolve()}
+  return Promise.resolve(f.presenceReady).then(function(){return f.set(f.ref(f.rtdb,rtPath(i.room,n)),body)})
+   .catch(function(e){console.warn("Draw RTDB save failed, using Firestore",e);var k=window.__syncKV;return k&&k.pub(n,o)})},
+ sub:function(n,cb){rtSubs[n]=cb;bindRt(n);var k=window.__syncKV;if(k&&k.sub)k.sub(n,function(d){feedRt(n,d)})}};
+function K(){var f=window.__appFb;return f&&f.rtdb&&f.ref&&f.set&&f.onValue?HK:window.__syncKV}
 function san(x){return String(x||"").replace(/[^A-Za-z0-9_-]/g,"_")}
 function nm(kind,u){return kind+"_"+san(u)}
 
@@ -9053,7 +9072,7 @@ cv.addEventListener("pointermove",function(e){
  var list=e.getCoalescedEvents?e.getCoalescedEvents():[e];if(!list.length)list=[e];
  for(var i=0;i<list.length;i++){var p=pt(list[i]),n=cur.pts.length;
   if(Math.hypot((p[0]-cur.pts[n-2])*W,(p[1]-cur.pts[n-1])*H)>=2)cur.pts.push(p[0],p[1])}
- paint();if(!liveTimer)liveTimer=setTimeout(pushLive,110)});
+ paint();if(!liveTimer)liveTimer=setTimeout(pushLive,45)});
 function endStroke(e){
  if(mv){moveEnd(e);return}
  if(!cur||(e&&e.pointerId!==cur.pid))return;
@@ -9226,7 +9245,7 @@ guard(function(){
  }
  group("Chat",["linkBtn","commentBtn","themeBtn","shMenuBtn"]);
  group("Modes",["restrictBtn","loveBtn","petBtn"]);
- group("Advanced",["fsBtn","freshBtn","clearCacheBtn","bgModeBtn"],{fold:1});
+ group("Advanced",["fsBtn","freshBtn","clearCacheBtn"]);
  var used={};["linkBtn","commentBtn","themeBtn","shMenuBtn","restrictBtn","loveBtn","petBtn","fsBtn","freshBtn","clearCacheBtn","bgModeBtn","clearChat","logoutBtn","crashBtn"].forEach(function(i){used[i]=1});
  var rest=Array.prototype.slice.call(m.children).filter(function(c){return c.tagName==="BUTTON"&&!used[c.id]&&!c.classList.contains("mn-fold")});
  if(rest.length){m.appendChild(sec("More"));rest.forEach(function(b){m.appendChild(b)})}
@@ -9253,7 +9272,8 @@ guard(function(){
 /* ===== Design pass v7: sirf additive polish, koi feature/logic nahi badla ===== */
 
 /* 1) Menu: "Advanced" ab saaf clickable row hai (chevron dikhta hai), aur description kat-ti nahi */
-#menu{width:min(318px,calc(100vw - 20px))!important;max-width:none!important}
+#menu{width:min(222px,calc(100vw - 20px))!important;max-width:none!important}
+#bgModeBtn{display:none!important}
 #menu .mn-fold{width:100%!important;box-sizing:border-box;min-height:36px}
 #menu .mn-fold::after{opacity:1!important;width:8px!important;height:8px!important;margin-right:8px;border-right:2px solid currentColor!important;border-bottom:2px solid currentColor!important;border-top:0!important;border-left:0!important;flex-shrink:0;transform:rotate(45deg) translate(-2px,-2px)!important;transition:transform .2s ease}
 #menu.adv-open .mn-fold::after{transform:rotate(-135deg) translate(-2px,-2px)!important}
