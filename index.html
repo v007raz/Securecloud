@@ -8817,12 +8817,18 @@ function bindRt(n){var f=window.__appFb,i=ids();if(!f||!f.rtdb||!i.room)return;
  Promise.resolve(f.presenceReady).then(function(){if(rtUns[n]!==rec)return;
   rec.u=f.onValue(f.ref(f.rtdb,rtPath(rec.room,n)),function(sn){feedRt(n,sn.val())},function(e){console.warn("Draw RTDB listen failed",n,e)})})}
 setInterval(function(){Object.keys(rtSubs).forEach(bindRt)},700);
+var rtWarnAt=0;
+function warnRt(e){var t=Date.now();console.warn("Draw RTDB save failed",e);if(t-rtWarnAt<8000)return;rtWarnAt=t;
+ var c=(e&&(e.code||e.message))||"error";try{toast("Live sync RTDB error: "+String(c).slice(0,60))}catch(x){}}
 var HK={
  pub:function(n,o){var f=window.__appFb,i=ids();if(!f||!i.room||!i.me)return Promise.resolve();
   var r=Date.now()+"-"+Math.random().toString(36).slice(2,8);lastRevD[n]=r;
   var body;try{body=JSON.parse(JSON.stringify(Object.assign({},o,{by:i.me,ts:Date.now(),rev:r})))}catch(e){return Promise.resolve()}
+  var k=window.__syncKV,live=/^drl_/.test(n);
+  /* low-volume docs (session start, finished strokes) also go the old Firestore way, so a partner on an older build still gets them */
+  if(!live&&k&&k.pub)k.pub(n,o);
   return Promise.resolve(f.presenceReady).then(function(){return f.set(f.ref(f.rtdb,rtPath(i.room,n)),body)})
-   .catch(function(e){console.warn("Draw RTDB save failed, using Firestore",e);var k=window.__syncKV;return k&&k.pub(n,o)})},
+   .catch(function(e){warnRt(e);if(live&&k&&k.pub)return k.pub(n,o)})},
  sub:function(n,cb){rtSubs[n]=cb;bindRt(n);var k=window.__syncKV;if(k&&k.sub)k.sub(n,function(d){feedRt(n,d)})}};
 function K(){var f=window.__appFb;return f&&f.rtdb&&f.ref&&f.set&&f.onValue?HK:window.__syncKV}
 function san(x){return String(x||"").replace(/[^A-Za-z0-9_-]/g,"_")}
