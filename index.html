@@ -9741,5 +9741,19 @@ input[type=text],input[type=password],input[type=email],input[type=search],input
 #miniToast,#coolTip{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 @media(prefers-reduced-motion:reduce){body{animation:none}}
 </style>
+<style id="stk-nobox">
+/* emoji sticker: koi box / background / shadow nahi -- sirf emoji. (#messages .bubble img{box-shadow;border-radius} isko box bana raha tha) */
+#messages .bubble.us-stk .us-stk-img,
+#messages .bubble.sent.us-stk .us-stk-img,
+#messages .bubble.received.us-stk .us-stk-img,
+#messages .bubble.us-stk .us-stk-wrap,
+#messages .bubble.us-stk .us-stk-e.live{
+ background:none!important;background-color:transparent!important;background-image:none!important;
+ box-shadow:none!important;-webkit-box-shadow:none!important;
+ border:0!important;border-radius:0!important;outline:0!important;
+ filter:none!important;-webkit-filter:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#messages .bubble.us-stk .us-stk-img:hover{transform:none!important;filter:none!important;box-shadow:none!important}
+</style>
 </body>
 </html>
