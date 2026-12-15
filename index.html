@@ -9800,5 +9800,108 @@ input[type=text],input[type=password],input[type=email],input[type=search],input
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #messages .bubble.us-stk .us-stk-img:hover{transform:none!important;filter:none!important;box-shadow:none!important}
 </style>
+<style id="smooth-live-v12">
+/* smooth everywhere: short, GPU-friendly, never blocks taps */
+html{scroll-behavior:smooth}
+#messages{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+:where(button,a,input,textarea,select,.ib-row,.mx-sheet,.pd-card,[role=button]){transition:background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .2s ease,opacity .18s ease,transform .16s cubic-bezier(.3,1.3,.5,1)}
+:where(button,[role=button],.ib-row):active{transform:scale(.96)}
+@keyframes v12-fade{from{opacity:0}to{opacity:1}}
+@keyframes v12-pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes v12-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.modal:not(.hidden){animation:v12-fade .18s ease both}
+.modal:not(.hidden)>div{animation:v12-pop .22s cubic-bezier(.2,.9,.3,1.1) both}
+.mx-sheet:not(.hidden),.pd-card:not(.hidden){animation:v12-rise .24s cubic-bezier(.2,.9,.3,1) both}
+#menu:not(.hidden){animation:v12-pop .18s cubic-bezier(.2,.9,.3,1.1) both;transform-origin:top right}
+#ibList .ib-row{animation:v12-rise .26s ease both}
+#ibList .ib-row:nth-child(2){animation-delay:.03s}#ibList .ib-row:nth-child(3){animation-delay:.06s}
+#ibList .ib-row:nth-child(4){animation-delay:.09s}#ibList .ib-row:nth-child(n+5){animation-delay:.12s}
+/* partner side: smooth live status / tick / reaction changes (sent bubbles stay un-animated) */
+#messages .bubble .tick,#messages .bubble .ticks,#messages .bubble .status{transition:color .25s ease,opacity .25s ease}
+#messages .bubble .reactions,#messages .bubble .reaction{transition:transform .2s cubic-bezier(.3,1.5,.5,1),opacity .2s ease}
+.v12-live-flash{animation:v12-fade .3s ease both}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+<script id="smooth-live-v12-js">
+(function(){"use strict";
+function g(f){try{f()}catch(e){}}
+/* LIVE both sides: jab bhi tab/app wapas aaye ya net aaye, existing reconnect handlers ko turant jagao,
+   aur messages ko force re-render karo taaki dono taraf ka latest (msg, seen ticks, reactions, typing) dikhe */
+var last=0;
+function wake(why){
+ var now=Date.now();if(now-last<1500)return;last=now;
+ g(function(){window.dispatchEvent(new Event("online"))});
+ g(function(){var d=window.__chatData&&window.__chatData.snap&&window.__chatData.snap();
+  if(d&&document.visibilityState==="visible")document.dispatchEvent(new Event("visibilitychange"))});
+}
+g(function(){document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")wake("vis")})});
+g(function(){window.addEventListener("focus",function(){wake("focus")})});
+g(function(){window.addEventListener("pageshow",function(){wake("show")})});
+g(function(){window.addEventListener("online",function(){setTimeout(function(){wake("net")},300)})});
+/* heartbeat: agar tab dikh raha hai to har 20s halka check */
+g(function(){setInterval(function(){if(document.visibilityState==="visible"&&navigator.onLine)wake("beat")},20000)});
+/* incoming-only: naye partner bubble par halka pop (sent par koi animation nahi) */
+g(function(){var box=document.getElementById("messages");if(!box)return;
+ var seen=new WeakSet();
+ new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){
+  if(n.nodeType!==1||seen.has(n))return;seen.add(n);
+  var b=n.classList&&n.classList.contains("bubble")?n:null;if(!b||!b.classList.contains("received"))return;
+  if(b.style.animation||getComputedStyle(b).animationName!=="none")return;
+  b.style.animation="v12-pop .22s cubic-bezier(.2,.9,.3,1.1) both"})})}).observe(box,{childList:true,subtree:true})});
+})();
+</script>
+
+<style id="polish-v13">
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+:where(button,a,[role=button],input,select,textarea,label,.ib-row){touch-action:manipulation}
+:where(button,[role=button]){-webkit-user-select:none;user-select:none}
+:where(img,video){image-rendering:auto}
+::selection{background:color-mix(in srgb,var(--accent,#be185d) 28%,transparent)}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--accent,#be185d) 45%,transparent) transparent}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent,#be185d) 45%,transparent);border-radius:6px}
+#messages{contain:layout style;scroll-padding-bottom:12px}
+/* tab chhupa ho to animations rok do: battery + CPU bachat */
+html.v13-bg *,html.v13-bg *::before,html.v13-bg *::after{animation-play-state:paused!important}
+/* sticky bars safe-area */
+#composer{padding-bottom:max(env(safe-area-inset-bottom),0px)}
+#chatHeader{padding-top:max(env(safe-area-inset-top),0px)}
+</style>
+<script id="polish-v13-js">
+(function(){"use strict";
+function g(f){try{f()}catch(e){}}
+var de=document.documentElement;
+/* 1) hidden tab = animations pause */
+g(function(){function f(){de.classList.toggle("v13-bg",document.hidden)}document.addEventListener("visibilitychange",f);f()});
+/* 2) screen-reader / accessibility: icon-only buttons ko naam, modals ko role, toast ko live-region */
+function label(root){
+ (root.querySelectorAll?root:document).querySelectorAll("button:not([aria-label]),[role=button]:not([aria-label])").forEach(function(b){
+  if((b.textContent||"").trim().replace(/[\s\u200b]/g,"").length>1)return;
+  var t=b.getAttribute("title")||b.getAttribute("data-tip")||(b.id||"").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/[-_]+/g," ").trim();
+  if(!t&&b.className&&typeof b.className==="string")t=b.className.split(/\s+/)[0].replace(/[-_]+/g," ");
+  if(t)b.setAttribute("aria-label",t)})
+ }
+function roles(){
+ document.querySelectorAll(".modal:not([role])").forEach(function(m){m.setAttribute("role","dialog");m.setAttribute("aria-modal","true")});
+ var t=document.getElementById("miniToast");if(t&&!t.getAttribute("aria-live")){t.setAttribute("aria-live","polite");t.setAttribute("role","status")}
+}
+var tm=0;function sweep(){clearTimeout(tm);tm=setTimeout(function(){g(function(){label(document)});g(roles)},400)}
+g(function(){sweep();new MutationObserver(sweep).observe(document.body,{childList:true,subtree:true})});
+/* 3) chat media: lazy + async decode (scroll smooth, memory kam) */
+g(function(){var box=document.getElementById("messages");if(!box)return;
+ new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){
+  if(n.nodeType!==1)return;
+  var l=n.tagName==="IMG"?[n]:(n.querySelectorAll?n.querySelectorAll("img"):[]);
+  Array.prototype.forEach.call(l,function(i){if(!i.hasAttribute("decoding"))i.decoding="async";if(!i.hasAttribute("loading")&&!i.complete)i.loading="lazy"})})})}).observe(box,{childList:true,subtree:true})});
+/* 4) Escape: 3-dots menu / sheets ke liye pehle se hai; yahan sirf fullscreen viewer band */
+g(function(){document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;
+ var c=document.querySelector("#photoViewer:not(.hidden) [id*=lose],#pvClose,.pv-close");c&&c.click&&c.click()})});
+/* 5) passive-friendly smooth: resize par chat ko neeche rakho agar user pehle se neeche tha */
+g(function(){var box=document.getElementById("messages");if(!box)return;var near=true;
+ box.addEventListener("scroll",function(){near=box.scrollHeight-box.scrollTop-box.clientHeight<200},{passive:true});
+ window.addEventListener("resize",function(){if(near)requestAnimationFrame(function(){box.scrollTop=box.scrollHeight})},{passive:true})});
+})();
+</script>
+
 </body>
 </html>
