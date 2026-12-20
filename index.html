@@ -6617,21 +6617,21 @@ html.lite .mx-sheet .mx-pick:nth-child(8){animation-delay:0.21s!important}
 
 @media (prefers-reduced-motion:no-preference){
 /* message options (long-press): smooth open + close, then the rows pop in one by one */
-html.lite #actions{transition-duration:.22s,0s!important}
-html.lite #actions.hidden{transition-duration:.18s,0s!important}
-html.lite #actions>div{transition-duration:.3s,.2s!important}
-html.lite #actions.hidden>div{transition-duration:.18s,.15s!important}
-html.lite #actions>div button{transition-duration:.15s!important}
-html.lite #actions:not(.hidden)>div>button{animation:scxUp .32s cubic-bezier(.22,1,.36,1) both!important}
-html.lite #actions:not(.hidden)>div>:nth-child(2){animation-delay:.04s!important}
-html.lite #actions:not(.hidden)>div>:nth-child(3){animation-delay:.08s!important}
-html.lite #actions:not(.hidden)>div>:nth-child(4){animation-delay:.12s!important}
-html.lite #actions:not(.hidden)>div>:nth-child(5){animation-delay:.16s!important}
-html.lite #actions:not(.hidden)>div>:nth-child(6){animation-delay:.20s!important}
-html.lite #actions:not(.hidden)>div>:nth-child(7){animation-delay:.24s!important}
-html.lite #actions:not(.hidden)>div>:nth-child(8){animation-delay:.28s!important}
-html.lite #actions:not(.hidden)>div>:nth-child(9){animation-delay:.32s!important}
-html.lite #actions:not(.hidden)>div>:nth-child(10){animation-delay:.36s!important}
+html:not(.zz) #actions{transition-duration:.22s,0s!important}
+html:not(.zz) #actions.hidden{transition-duration:.18s,0s!important}
+html:not(.zz) #actions>div{transition-duration:.3s,.2s!important}
+html:not(.zz) #actions.hidden>div{transition-duration:.18s,.15s!important}
+html:not(.zz) #actions>div button{transition-duration:.15s!important}
+html:not(.zz) #actions:not(.hidden)>div>button{animation:scxUp .32s cubic-bezier(.22,1,.36,1) both!important}
+html:not(.zz) #actions:not(.hidden)>div>:nth-child(2){animation-delay:.04s!important}
+html:not(.zz) #actions:not(.hidden)>div>:nth-child(3){animation-delay:.08s!important}
+html:not(.zz) #actions:not(.hidden)>div>:nth-child(4){animation-delay:.12s!important}
+html:not(.zz) #actions:not(.hidden)>div>:nth-child(5){animation-delay:.16s!important}
+html:not(.zz) #actions:not(.hidden)>div>:nth-child(6){animation-delay:.20s!important}
+html:not(.zz) #actions:not(.hidden)>div>:nth-child(7){animation-delay:.24s!important}
+html:not(.zz) #actions:not(.hidden)>div>:nth-child(8){animation-delay:.28s!important}
+html:not(.zz) #actions:not(.hidden)>div>:nth-child(9){animation-delay:.32s!important}
+html:not(.zz) #actions:not(.hidden)>div>:nth-child(10){animation-delay:.36s!important}
 /* reactions + emoji tray: emojis pop in */
 html.lite #reactionPicker:not(.hidden) .react-emoji{animation:scxPop .4s cubic-bezier(.34,1.56,.64,1) both!important}
 html.lite #reactionPicker:not(.hidden) .react-emoji:nth-child(2){animation-delay:.05s!important}
@@ -6921,88 +6921,96 @@ kbCheck();
 :root{--ax-spring:cubic-bezier(.34,1.56,.64,1);--ax-out:cubic-bezier(.16,1,.3,1)}
 
 /* dim + blur backdrop */
-html.lite #actions{background:radial-gradient(120% 80% at 50% 62%,color-mix(in srgb,var(--cp-acc,#be185d) 28%,transparent),rgba(8,10,24,.68))!important;
+html:not(.zz) #actions{background:radial-gradient(120% 80% at 50% 62%,color-mix(in srgb,var(--cp-acc,#be185d) 28%,transparent),rgba(8,10,24,.68))!important;
  -webkit-backdrop-filter:blur(12px) saturate(1.25)!important;backdrop-filter:blur(12px) saturate(1.25)!important;
  transition:opacity .28s ease,visibility 0s linear 0s,backdrop-filter .3s ease,-webkit-backdrop-filter .3s ease!important}
-html.lite #actions.hidden{-webkit-backdrop-filter:blur(0px) saturate(1)!important;backdrop-filter:blur(0px) saturate(1)!important;
+html:not(.zz) #actions.hidden{-webkit-backdrop-filter:blur(0px) saturate(1)!important;backdrop-filter:blur(0px) saturate(1)!important;
  transition:opacity .2s ease,visibility 0s linear .22s,backdrop-filter .2s ease,-webkit-backdrop-filter .2s ease!important}
 
 /* glass panel */
-html.lite #actions>div{position:relative;width:min(19.5rem,88vw)!important;max-width:88vw!important;max-height:82vh;padding:10px 8px 8px!important;border-radius:28px!important;
+html:not(.zz) #actions>div{position:relative;width:min(19.5rem,88vw)!important;max-width:88vw!important;max-height:82vh;padding:10px 8px 8px!important;border-radius:28px!important;
  background:linear-gradient(180deg,rgba(255,255,255,.98),color-mix(in srgb,var(--cp-acc,#be185d) 7%,#fff))!important;
  border:1px solid color-mix(in srgb,var(--cp-acc,#be185d) 20%,#fff)!important;
  box-shadow:0 32px 70px -14px rgba(15,23,42,.55),inset 0 1px 0 #fff,0 0 70px -22px var(--cp-acc,#be185d)!important;
  transform:none;opacity:1;animation:none!important;transition:transform .2s ease-in,opacity .15s ease!important}
-html.lite #actions.hidden>div{transform:translateY(30px) scale(.88);opacity:0}
-html.lite #actions:not(.hidden)>div{animation:axPanel .55s var(--ax-spring) backwards 1!important;transition:none!important}
+html:not(.zz) #actions.hidden>div{transform:translateY(30px) scale(.88);opacity:0}
+html:not(.zz) #actions:not(.hidden)>div{animation:axPanel .55s var(--ax-spring) backwards 1!important;transition:none!important}
 
 /* grab handle with a slow colour flow */
-html.lite #actions>div::before{content:"";display:block;width:44px;height:4px;margin:0 auto 8px;border-radius:9px;
+html:not(.zz) #actions>div::before{content:"";display:block;width:44px;height:4px;margin:0 auto 8px;border-radius:9px;
  background:linear-gradient(90deg,var(--cp-acc,#be185d),#f97316,var(--cp-acc,#be185d));background-size:200% 100%}
-html.lite #actions:not(.hidden)>div::before{animation:axFlow 3s ease-in-out infinite!important}
+html:not(.zz) #actions:not(.hidden)>div::before{animation:axFlow 3s ease-in-out infinite!important}
 
 /* rows (staggered entrance) */
-html.lite #actions>div>button{position:relative;overflow:hidden;min-height:52px!important;padding:7px 12px!important;gap:14px!important;
+html:not(.zz) #actions>div>button{position:relative;overflow:hidden;min-height:52px!important;padding:7px 12px!important;gap:14px!important;
  font-size:15px!important;font-weight:650!important;letter-spacing:.005em;border-radius:17px!important;background:transparent!important;color:#1f2937!important;
  transition:transform .25s var(--ax-spring),background .18s ease,box-shadow .18s ease!important}
-html.lite #actions:not(.hidden)>div>button{animation:axItem .5s var(--ax-spring) calc(var(--i,0)*42ms + 110ms) backwards 1!important}
-html.lite #actions>div>button:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--cp-acc,#be185d) 15%,#fff),color-mix(in srgb,var(--cp-acc,#be185d) 3%,#fff))!important;
+html:not(.zz) #actions:not(.hidden)>div>button{animation:axItem .5s var(--ax-spring) calc(var(--i,0)*42ms + 110ms) backwards 1!important}
+html:not(.zz) #actions>div>button:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--cp-acc,#be185d) 15%,#fff),color-mix(in srgb,var(--cp-acc,#be185d) 3%,#fff))!important;
  box-shadow:inset 3px 0 0 var(--cp-acc,#be185d)!important;transform:translateX(3px)!important}
-html.lite #actions>div>button:active{transform:scale(.965)!important}
-html.lite #actions>div>button.opt-danger:hover{background:linear-gradient(90deg,#fee2e2,#fff7f7)!important;box-shadow:inset 3px 0 0 #dc2626!important}
+html:not(.zz) #actions>div>button:active{transform:scale(.965)!important}
+html:not(.zz) #actions>div>button.opt-danger:hover{background:linear-gradient(90deg,#fee2e2,#fff7f7)!important;box-shadow:inset 3px 0 0 #dc2626!important}
 
 /* tap ripple */
-html.lite #actions>div>button::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transform:scale(.6);
+html:not(.zz) #actions>div>button::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transform:scale(.6);
  background:radial-gradient(circle at var(--rx,50%) var(--ry,50%),color-mix(in srgb,var(--cp-acc,#be185d) 32%,transparent) 0,transparent 65%);
  transition:opacity .35s ease,transform .45s var(--ax-out)!important}
-html.lite #actions>div>button:active::after{opacity:1;transform:scale(1.5);transition:opacity .1s ease,transform .25s var(--ax-out)!important}
+html:not(.zz) #actions>div>button:active::after{opacity:1;transform:scale(1.5);transition:opacity .1s ease,transform .25s var(--ax-out)!important}
 
 /* icon chips pop in */
-html.lite #actions .opt-ic{width:38px!important;height:38px!important;border-radius:13px!important;flex-shrink:0;transition:transform .25s var(--ax-spring)!important}
-html.lite #actions .opt-ic svg{width:19px!important;height:19px!important}
-html.lite #actions:not(.hidden) .opt-ic{animation:axIcon .6s var(--ax-spring) calc(var(--i,0)*42ms + 230ms) backwards 1!important}
-html.lite #actions>div>button:hover .opt-ic{transform:scale(1.12) rotate(-8deg)}
+html:not(.zz) #actions .opt-ic{width:38px!important;height:38px!important;border-radius:13px!important;flex-shrink:0;transition:transform .25s var(--ax-spring)!important}
+html:not(.zz) #actions .opt-ic svg{width:19px!important;height:19px!important}
+html:not(.zz) #actions:not(.hidden) .opt-ic{animation:axIcon .6s var(--ax-spring) calc(var(--i,0)*42ms + 230ms) backwards 1!important}
+html:not(.zz) #actions>div>button:hover .opt-ic{transform:scale(1.12) rotate(-8deg)}
 
 /* cancel pill */
-html.lite #actions>div #closeActions{min-height:48px!important;margin-top:8px!important;justify-content:center!important;font-weight:700!important;border-radius:999px!important;
+html:not(.zz) #actions>div #closeActions{min-height:48px!important;margin-top:8px!important;justify-content:center!important;font-weight:700!important;border-radius:999px!important;
  background:linear-gradient(135deg,#f1f5f9,#e8edf3)!important;color:#475569!important;box-shadow:none!important}
-html.lite #actions>div #closeActions:hover{background:#e2e8f0!important;box-shadow:none!important;transform:none!important}
-html.lite #actions>div #closeActions:active{transform:scale(.97)!important}
+html:not(.zz) #actions>div #closeActions:hover{background:#e2e8f0!important;box-shadow:none!important;transform:none!important}
+html:not(.zz) #actions>div #closeActions:active{transform:scale(.97)!important}
 
 @media (prefers-reduced-motion:reduce){
- html.lite #actions:not(.hidden)>div,html.lite #actions:not(.hidden)>div>button,html.lite #actions:not(.hidden) .opt-ic,html.lite #actions:not(.hidden)>div::before{animation:none!important}}
+ html:not(.zz) #actions:not(.hidden)>div,html:not(.zz) #actions:not(.hidden)>div>button,html:not(.zz) #actions:not(.hidden) .opt-ic,html:not(.zz) #actions:not(.hidden)>div::before{animation:none!important}}
 
 /* quick reaction row */
 @keyframes axEmoji{from{opacity:0;transform:scale(.2) translateY(14px)}to{opacity:1;transform:none}}
-html.lite #actions .ax-react{display:flex;align-items:center;justify-content:space-between;gap:2px;margin:2px 4px 8px;padding:4px 6px;border-radius:999px;
+html:not(.zz) #actions .ax-react{display:flex;align-items:center;justify-content:space-between;gap:2px;margin:2px 4px 8px;padding:4px 6px;border-radius:999px;
  background:linear-gradient(135deg,color-mix(in srgb,var(--cp-acc,#be185d) 12%,#fff),color-mix(in srgb,var(--cp-acc,#be185d) 4%,#fff));
  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cp-acc,#be185d) 16%,transparent),0 6px 16px -8px var(--cp-acc,#be185d)}
-html.lite #actions .ax-e{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:25px;line-height:1;cursor:pointer;
+html:not(.zz) #actions .ax-e{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:25px;line-height:1;cursor:pointer;
  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .22s var(--ax-spring),background .15s ease!important}
-html.lite #actions .ax-e:hover{transform:translateY(-4px) scale(1.28)}
-html.lite #actions .ax-e:active{transform:scale(.9);background:color-mix(in srgb,var(--cp-acc,#be185d) 18%,#fff)}
-html.lite #actions:not(.hidden) .ax-e{animation:axEmoji .5s var(--ax-spring) calc(var(--k,0)*45ms + 100ms) backwards 1!important}
-@media (prefers-reduced-motion:reduce){html.lite #actions:not(.hidden) .ax-e{animation:none!important}}
+html:not(.zz) #actions .ax-e:hover{transform:translateY(-4px) scale(1.28)}
+html:not(.zz) #actions .ax-e:active{transform:scale(.9);background:color-mix(in srgb,var(--cp-acc,#be185d) 18%,#fff)}
+html:not(.zz) #actions:not(.hidden) .ax-e{animation:axEmoji .5s var(--ax-spring) calc(var(--k,0)*45ms + 100ms) backwards 1!important}
+@media (prefers-reduced-motion:reduce){html:not(.zz) #actions:not(.hidden) .ax-e{animation:none!important}}
 
 /* ===== v3: 30% smaller long-press menu, no Pin, single "Delete" with 3-button confirm, 3-dots menu in same style ===== */
-html.lite #actions>div{zoom:.7;max-height:calc(82vh/.7)}
-html.lite #actions>div>button{font-size:16px!important}
-html.lite #actions>div>button#pinMsg,html.lite #actions>div>button#deleteMe,html.lite #actions>div>button#deleteAll{display:none!important}
+html:not(.zz) #actions>div{zoom:.7;max-height:calc(82vh/.7)}
+html:not(.zz) #actions>div>button{font-size:16px!important}
+html:not(.zz) #actions>div>button#pinMsg,html:not(.zz) #actions>div>button#deleteMe,html:not(.zz) #actions>div>button#deleteAll{display:none!important}
 
-html.lite #actions .ax-delrow{display:none;padding:6px 6px 4px}
-html.lite #actions>div.ax-confirm>:not(.ax-delrow){display:none!important}
-html.lite #actions>div.ax-confirm>.ax-delrow{display:block}
-html.lite #actions>div.ax-confirm{zoom:.9;width:min(21rem,calc(100vw/.9 - 24px))!important}
-html.lite #actions .ax-dt{text-align:center;font-size:14px;font-weight:800;color:#475569;margin:2px 0 10px}
-html.lite #actions .ax-db{display:flex;gap:8px}
-html.lite #actions .ax-b{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:6px 4px;border-radius:14px;
+html:not(.zz) #actions .ax-delrow{display:none;padding:6px 6px 4px}
+html:not(.zz) #actions>div.ax-confirm>:not(.ax-delrow){display:none!important}
+html:not(.zz) #actions>div.ax-confirm>.ax-delrow{display:block}
+html:not(.zz) #actions>div.ax-confirm{zoom:.9;width:min(21rem,calc(100vw/.9 - 24px))!important}
+html:not(.zz) #actions .ax-dt{text-align:center;font-size:14px;font-weight:800;color:#475569;margin:2px 0 10px}
+html:not(.zz) #actions .ax-db{display:flex;gap:8px}
+html:not(.zz) #actions .ax-b{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:6px 4px;border-radius:14px;
  font-size:12.5px;font-weight:700;line-height:1.2;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .2s var(--ax-spring)!important}
-html.lite #actions .ax-b:active{transform:scale(.93)}
-html.lite #actions .ax-b.me{background:linear-gradient(145deg,#fef2f2,#fecaca);color:#dc2626;box-shadow:inset 0 0 0 1px #fecaca}
-html.lite #actions .ax-b.all{background:linear-gradient(145deg,#ef4444,#dc2626);color:#fff;box-shadow:0 8px 18px -8px #dc2626}
-html.lite #actions .ax-b.no{background:linear-gradient(135deg,#f1f5f9,#e8edf3);color:#475569}
-html.lite #actions>div.ax-confirm .ax-b{animation:axEmoji .42s var(--ax-spring) calc(var(--k,0)*60ms + 40ms) backwards 1!important}
-html.lite #actions>div.ax-confirm .ax-dt{animation:axItem .4s var(--ax-spring) backwards 1!important}
+html:not(.zz) #actions .ax-b:active{transform:scale(.93)}
+html:not(.zz) #actions .ax-b.me{background:linear-gradient(145deg,#fef2f2,#fecaca);color:#dc2626;box-shadow:inset 0 0 0 1px #fecaca}
+html:not(.zz) #actions .ax-b.all{background:linear-gradient(145deg,#ef4444,#dc2626);color:#fff;box-shadow:0 8px 18px -8px #dc2626}
+html:not(.zz) #actions .ax-b.no{background:linear-gradient(135deg,#f1f5f9,#e8edf3);color:#475569}
+html:not(.zz) #actions>div.ax-confirm .ax-b{animation:axEmoji .42s var(--ax-spring) calc(var(--k,0)*60ms + 40ms) backwards 1!important}
+html:not(.zz) #actions>div.ax-confirm .ax-dt{animation:axItem .4s var(--ax-spring) backwards 1!important}
+
+/* ===== fix: long-press menu ab har mode me same (lite ho ya na ho): 3 delete lines + confirm text hidden, ek hi handle, clean "More" row ===== */
+html:not(.zz) #actions>div>button#pinMsg,html:not(.zz) #actions>div>button#deleteMe,html:not(.zz) #actions>div>button#deleteAll{display:none!important}
+html:not(.zz) #actions>div .sx-grab{display:none!important}
+html:not(.zz) #actions>div>.act-fold{display:flex!important;align-items:center;justify-content:center;gap:8px;min-height:34px!important;margin:2px 0!important;padding:4px 12px!important;border-radius:999px!important;font-size:13px!important;font-weight:700!important;letter-spacing:.03em;color:#64748b!important;background:transparent!important}
+html:not(.zz) #actions>div>.act-fold::after{content:"";display:block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;border-top:0;border-left:0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+html:not(.zz) #actions.adv-open>div>.act-fold::after{transform:rotate(-135deg) translate(-2px,-2px)}
+html:not(.zz) #actions>div>#axDel{margin-top:2px;color:#dc2626!important}
 
 /* three-dots menu: same glass / spring / stagger / ripple */
 @keyframes axMenu{from{opacity:0;transform:translateY(-14px) scale(.7)}to{opacity:1;transform:none}}
