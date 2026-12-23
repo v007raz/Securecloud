@@ -4117,5 +4117,12 @@ window.addEventListener("drop",function(e){if(!files(e))return;e.preventDefault(
 <script>Object.defineProperty(window,"DORA_ANIM",{configurable:true,get:function(){var v=document.getElementById("dora-data").textContent;Object.defineProperty(window,"DORA_ANIM",{value:v});return v}});</script>
 <style id="perf-lite-fx">#login>.login-bg,#pwLogin>.login-bg,#scLock>.login-bg,#shutter>.sh-img,#shSheet .sh-prev{animation:none!important}#login>.login-sheet,.pw-sheet{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#fffffff5!important}.flower{filter:none!important}</style>
 <style id="smooth-all-final">html{scroll-behavior:smooth}*{-webkit-tap-highlight-color:transparent}:where(button,a,[role=button]){touch-action:manipulation}div,section,ul,textarea{-webkit-overflow-scrolling:touch}:where(button,[role=button]){transition:transform .18s cubic-bezier(.2,.8,.2,1),opacity .18s,background-color .18s,box-shadow .18s}:where(button,[role=button]):active{transform:scale(.95)}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}</style>
+<style id="menu-width-msg-gap">
+html:not(.zz) #menu{width:calc(min(19.5rem,88vw)*.7)!important;max-height:calc(var(--app-height,100dvh) - 80px)!important}
+html:not(.zz) #menu>button[id]{column-gap:8px!important;padding-left:6px!important;padding-right:6px!important}
+html:not(.zz) #menu .mn-t b{font-size:14px!important}
+html:not(.zz) #menu .mn-t small{font-size:11.5px!important}
+html:not(.zz) #messages{gap:0!important}
+</style>
 </body>
 </html>
