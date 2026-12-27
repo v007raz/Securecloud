@@ -4281,8 +4281,7 @@ html body #messages .sheet-stk[data-a="3"] img,html body #emojiTray:not(.hidden)
 <style id="xmas-css">
 #xmasSnow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
 html:not(.xmas-off) #chat{isolation:isolate}
-html:not(.xmas-off):not(.cool):not(.lite):not(.lowpower) #chat #messages{padding-bottom:48px!important;scroll-padding-bottom:48px}
-#xmasSnow i{position:absolute;top:-24px;font-style:normal;color:#fff;text-shadow:0 0 4px #60a5fa;opacity:.85;animation:xmFall linear infinite}
+#xmasSnow i{position:absolute;top:-24px;font-style:normal;color:#fff;opacity:.85;will-change:transform;animation:xmFall linear infinite}
 #xmasSnow u{position:absolute;width:6px;height:6px;border-radius:50%;opacity:0;box-shadow:0 -42px,30px -30px,42px 0,30px 30px,0 42px,-30px 30px,-42px 0,-30px -30px;animation:nyBurst 3s ease-out infinite}
 @keyframes nyBurst{0%{transform:scale(.1);opacity:0}15%{opacity:.9}70%,100%{transform:scale(1.4);opacity:0}}
 @keyframes xmFall{to{transform:translate3d(var(--dx),calc(var(--app-height,100dvh) + 40px),0) rotate(360deg)}}
@@ -4293,10 +4292,12 @@ html:not(.xmas-off):not(.cool):not(.lite):not(.lowpower) #chat #messages{padding
 html.cool #xmasSnow,html.lite #xmasSnow,html.lowpower #xmasSnow,html.in-call #xmasSnow,html.pagehidden #xmasSnow{display:none}
 html.cool #chatHeader::after{animation:none}
 html:not(.xmas-off) #composer{position:relative;isolation:isolate;z-index:6}
-#xmasPile{position:absolute;left:0;right:0;bottom:0;height:0;touch-action:none;cursor:grab;z-index:-1;filter:drop-shadow(0 -3px 8px #64748b33)}
-#xmasPile b{position:absolute;width:7px;height:7px;margin-left:-3px;border-radius:50%;background:#fff;box-shadow:0 0 4px #0003;pointer-events:none}
+#xmasPile{position:absolute;left:0;right:0;bottom:0;height:0;touch-action:none;cursor:grab;z-index:-1;contain:layout style}
+#xmasPile b{position:absolute;width:7px;height:7px;margin-left:-3px;border-radius:50%;background:#fff;pointer-events:none;will-change:transform,opacity}
+#xmasPile{pointer-events:none}
+#xmasPile path{pointer-events:visiblePainted;touch-action:none}
 #xmasPile svg{display:block}
-#xmasPile em{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #fff;opacity:0;pointer-events:none;animation:xmTw 3.2s ease-in-out infinite}
+#xmasPile em{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;pointer-events:none;will-change:opacity;animation:xmTw 3.2s ease-in-out infinite}
 @keyframes xmTw{50%{opacity:.95}}
 #xmasBall{position:fixed;z-index:9000;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 34% 30%,#fff 35%,#dbeafe 70%,#93c5fd);box-shadow:0 4px 10px #0004}
 html.cool #xmasPile,html.lite #xmasPile,html.lowpower #xmasPile,html.xmas-off #xmasPile,html.xmas-off #xmasBall{display:none}
@@ -4310,33 +4311,33 @@ var app=document.getElementById("app");if(!app)return;
 var snow=document.createElement("div");snow.id="xmasSnow";snow.setAttribute("aria-hidden","true");
 var col=["#f43f5e","#facc15","#22c55e","#3b82f6","#a855f7"];
 var ch=["❄","❅","•","❄","•"];
-for(var i=0;i<18;i++){var f=document.createElement("i");f.textContent=ch[i%ch.length];
+for(var i=0;i<12;i++){var f=document.createElement("i");f.textContent=ch[i%ch.length];
 f.style.cssText="left:"+Math.random()*100+"%;font-size:"+(9+Math.random()*11)+"px;--dx:"+(Math.random()*60-30)+"px;animation-duration:"+(7+Math.random()*7)+"s;animation-delay:-"+Math.random()*12+"s";snow.appendChild(f)}
 [[18,22],[76,38],[42,60]].forEach(function(p,n){var w=document.createElement("u");w.style.cssText="left:"+p[0]+"%;top:"+p[1]+"%;color:"+col[n*2]+";background:currentColor;animation-delay:"+n+"s";snow.appendChild(w)});
 var chatBox=document.getElementById("chat");(chatBox||app).prepend(snow);
 var composer=document.getElementById("composer");
 if(composer){
 var pile=document.createElement("div");pile.id="xmasPile";
-pile.innerHTML='<svg width="100%" height="100%" preserveAspectRatio="none"><defs><linearGradient id="xmG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f8fbff"/><stop offset="1" stop-color="#e8eef8"/></linearGradient></defs><path fill="#fff" opacity=".55"/><path fill="url(#xmG)"/></svg>';
+pile.innerHTML='<svg width="100%" height="100%" preserveAspectRatio="none"><defs><linearGradient id="xmG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f8fbff"/><stop offset="1" stop-color="#e8eef8"/></linearGradient></defs><path fill="#fff" opacity=".55"/><path fill="url(#xmG)" fill-opacity=".93"/></svg>';
 composer.appendChild(pile);
 [[9,14],[27,8],[48,18],[69,10],[88,16]].forEach(function(p,n){var t=document.createElement("em");t.style.cssText="left:"+p[0]+"%;bottom:"+p[1]+"px;animation-delay:"+n*.6+"s";pile.appendChild(t)});
 var N=24,col=[],ball=null,size=0,lx=0,ly=0,vx=0,spin=0,paths=pile.querySelectorAll("path"),svg=pile.firstChild;
 for(var q=0;q<N;q++)col.push(2+Math.random()*3);
-var max=function(){return composer.offsetHeight+44};
-var draw=function(){var M=max(),W=100;pile.style.height=M+8+"px";svg.setAttribute("viewBox","0 0 "+W+" "+(M+8));
+var max=function(){var m=document.getElementById("messages");return composer.offsetHeight+(m?m.clientHeight:44)};
+var raf=0,draw=function(){if(!raf)raf=requestAnimationFrame(function(){raf=0;paint2()})},paint2=function(){var M=max(),W=100;pile.style.height=M+8+"px";svg.setAttribute("viewBox","0 0 "+W+" "+(M+8));
  [[6,1],[0,0]].forEach(function(o,n){var p=col.map(function(v,k){var x=k*W/(N-1),y=M+8-v-(v>3?o[0]*(1+Math.sin(k*1.7)):0);return[x,Math.max(0,y)]}),d="M0 "+(M+8)+"L0 "+p[0][1];
   for(var k=1;k<N;k++)d+="Q"+p[k-1][0]+" "+p[k-1][1]+" "+(p[k-1][0]+p[k][0])/2+" "+(p[k-1][1]+p[k][1])/2;
   paths[n].setAttribute("d",d+"L"+W+" "+p[N-1][1]+"L"+W+" "+(M+8)+"Z")})};
-var cap=function(k){return composer.offsetHeight+12+Math.abs(Math.sin(k*.62)+.5*Math.sin(k*1.9))*22};
+var cap=function(k){return max()-Math.abs(Math.sin(k*.62)+.5*Math.sin(k*1.9))*22};
 var add=function(k,v){if(k>=0&&k<N)col[k]=Math.max(0,Math.min(cap(k),col[k]+v))};
 draw();
-(function snowTick(){setTimeout(snowTick,650);
+(function snowTick(){setTimeout(snowTick,1200);
  if(ball||document.hidden||!pile.offsetParent)return;
  var k=Math.random()*N|0,low=col.indexOf(Math.min.apply(null,col));if(Math.random()<.35)k=low;
  if(col[k]>=cap(k))return;
  var f=document.createElement("b"),top=max()+8-col[k];f.style.left=k*100/(N-1)+"%";pile.appendChild(f);
  var land=function(){f.remove();add(k,5);add(k-1,3);add(k+1,3);add(k-2,1);add(k+2,1);draw()};
- if(f.animate)f.animate([{top:top-70+"px",opacity:0},{opacity:1,offset:.3},{top:top-4+"px",opacity:1}],{duration:900,easing:"ease-in",fill:"both"});setTimeout(land,f.animate?900:0)})();
+ f.style.top=top-4+"px";if(f.animate)f.animate([{transform:"translate3d(0,-66px,0)",opacity:0},{opacity:1,offset:.3},{transform:"translate3d(0,0,0)",opacity:1}],{duration:900,easing:"ease-in",fill:"both"});setTimeout(land,f.animate?900:0)})();
 var place=function(x,y){ball.style.width=ball.style.height=size+"px";ball.style.left=x-size/2+"px";ball.style.top=y-size/2+"px";ball.style.transform="rotate("+spin+"deg)"};
 var scoop=function(x0,x1){var r=pile.getBoundingClientRect(),g=r.width/(N-1),a=Math.min(x0,x1)-r.left,b=Math.max(x0,x1)-r.left,got=0;
 for(var k=0;k<N;k++){var p=k*g,d=p<a?a-p:p>b?p-b:0;if(d<34){var v=col[k]*(d<18?1:.6);col[k]-=v;got+=v}}draw();return got};
@@ -4415,7 +4416,7 @@ show(function(){seen[key]=1;try{localStorage.setItem(key,"1")}catch(e){}k.pub(ke
 #shClock time{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;align-items:baseline;gap:8px;color:#fff;font:200 clamp(40px,13vw,58px)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;text-shadow:0 2px 14px rgba(0,0,0,.6);white-space:nowrap}
 #shClock time small{font-size:.3em;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:color-mix(in srgb,var(--accent,#be185d) 45%,transparent)}
 #petalBurst{position:fixed;inset:0;z-index:2147483600;pointer-events:none;overflow:hidden}
-#petalBurst i{position:absolute;top:-40px;font-style:normal}
+#petalBurst i{position:absolute;top:-40px;font-style:normal;will-change:transform}
 </style>
 <script id="rx-clock-js">
 (function(){"use strict";
@@ -4427,7 +4428,7 @@ function rain(){
  if(busy||document.documentElement.classList.contains("cool"))return;busy=true;
  var box=document.createElement("div");box.id="petalBurst";document.body.appendChild(box);
  var F=["🌸","🌹","🌺","🌷","🌼","💮"],H=window.innerHeight+80;
- for(var n=0;n<45;n++){var f=document.createElement("i");f.textContent=F[n%F.length];f.style.left=Math.random()*96+"%";f.style.fontSize=16+Math.random()*16+"px";box.appendChild(f);
+ for(var n=0;n<28;n++){var f=document.createElement("i");f.textContent=F[n%F.length];f.style.left=Math.random()*96+"%";f.style.fontSize=16+Math.random()*16+"px";box.appendChild(f);
   if(f.animate)f.animate([{transform:"translate3d(0,0,0) rotate(0deg)"},{transform:"translate3d("+(Math.random()*80-40)+"px,"+H+"px,0) rotate("+(Math.random()*540-270)+"deg)"}],{duration:1100+Math.random()*400,delay:Math.random()*500,fill:"both",easing:"linear"})}
  setTimeout(function(){box.remove();busy=false},2000);
 }
@@ -4446,5 +4447,14 @@ new MutationObserver(sync).observe(sh,{attributes:true,attributeFilter:["class"]
 document.addEventListener("visibilitychange",sync);tick();sync();
 })();
 </script>
+<style id="tight-css">
+html:not(.zz) body #chat #messages{gap:2px!important;padding-bottom:5px!important;scroll-padding-bottom:5px!important}
+html:not(.zz) body #chat #messages>div[data-mid]{margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important}
+html:not(.zz) body #chat #messages>div[data-mid].has-react{padding-bottom:16px!important}
+html:not(.zz) body #chat #messages .bubble.has-react{margin-bottom:10px!important}
+html:not(.zz) body #chat #messages>:last-child{margin-bottom:0!important}
+html:not(.zz) body #chat #composer{padding-top:1px!important}
+html:not(.zz) body #chat #messages>div.justify-start[data-mid]+div.justify-end[data-mid],html:not(.zz) body #chat #messages>div.justify-end[data-mid]+div.justify-start[data-mid]{margin-top:3px!important}
+</style>
 </body>
 </html>
