@@ -264,7 +264,6 @@
 <button id="clearCacheBtn" type="button" role="menuitem" class="opt-danger"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></i><span class="mn-t"><b>Clear cache &amp; site data</b><small>Wipes all site data, logs you out and reloads</small></span></button>
 <button id="crashBtn" type="button" role="menuitem"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></i><span class="mn-t"><b>Crash site</b><small>Disables the app on both devices until site data is cleared</small></span></button>
 <div class="mn-sec">Safety</div>
-<button id="restrictBtn" type="button" role="menuitemcheckbox" aria-checked="true"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v5c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></i><span class="mn-t"><b>Restriction mode</b><small id="restrictSub">On · adult messages are blocked</small></span><i class="mn-sw"></i></button>
 <div class="mn-sec">Love mode</div>
 <button id="loveBtn" type="button" role="menuitemcheckbox" aria-checked="false"><i class="opt-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.5-9C.9 8.9 2.7 5 6.3 5c2 0 3.7 1.2 5.7 3.2C14 6.2 15.7 5 17.7 5c3.6 0 5.4 3.9 3.8 7C19 16.4 12 21 12 21z"/></svg></i><span class="mn-t"><b>Love mode</b><small id="loveSub">Off · changes on both devices live</small></span><i class="mn-sw"></i></button>
 <button id="petBtn" type="button" role="menuitemcheckbox" aria-checked="false"><i class="opt-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="11" r="1"/><path d="M9 15c1.7 1.6 4.3 1.6 6 0M12 5V3"/></svg></i><span class="mn-t"><b>Doraemon</b><small id="petSub">Off · changes on both devices live</small></span><i class="mn-sw"></i></button>
@@ -3443,7 +3442,7 @@ var TOK=["sex","sexy","sexting","sext","sexual","sexually","seks","xxx","nude","
 "cunt","cunts","orgy","hookup","hookups","kinky","milf","rape","raped","raping","rapist","molest","molested","pedo","paedo","incest",
 "fck","fuk","fuking","fukin","phuck","bra","bras","braa","bhra","panty","panties","thong",
 "lund","lunds","lundu","lundoo","loda","lodu","gand","gaand","randi","raand","rndi","bhosda","bhosdi","bhosdike","bhosadi","bhosdika",
-"nanga","nangi","nangapan","kamuk","kamukta","hawas","hawash","tharak","chuchi","chuchiyan","chuchhi"];
+"dudu","dudus","duddu","duddus","dudhu","nanga","nangi","nangapan","kamuk","kamukta","hawas","hawash","tharak","chuchi","chuchiyan","chuchhi"];
 /* Latin words that block when they START with this (chut / choot family) */
 var PFX=["chut","choot"],PXC=["chutn","chute","chutz","chutt"];
 /* Devanagari: anywhere inside a word */
@@ -3452,7 +3451,7 @@ var DSUB=["चोद","चुद","चूत","चुत","भोसड","बल
 var DPFX=["लंड","लन्ड","लण्ड","लौड़ा","लौडा","लवड़ा","लवडा","गांड","गाँड","गान्ड","गाण्ड","रंडी","रण्डी","रांड","नंगा","नंगी","नंगे","पैंटी","पेंटी"];
 var DXC=["लंडन","गांडीव"];
 /* Devanagari: whole word only */
-var DEX=["ब्रा","ब्रे"];
+var DEX=["ब्रा","ब्रे","दुदू","दूदू","दुद्दू","दुधू"];
 
 var SUBN=SUB.map(norm);
 var SUBRE=new RegExp(SUBN.map(esc).join("|"));
@@ -3647,6 +3646,7 @@ function confirmOff(){localOk=true;if(ids.indexOf(ME())<0)ids.push(ME());
  if(ids.some(function(x){return x!==ME()})){finishOff();return}
  push({on:true,req:"off",ok:ids.slice()});hideModal();paint();toast("Confirmed. Waiting for partner\u2026")}
 function applyDoc(d,remote){
+ st.on=true;st.req=null;localOk=false;ids=[];hideModal();return; /* restriction hamesha ON */
  if(!d||typeof d!=="object")return;
  var was=st.req==="off";
  st.on=d.on!==false;
@@ -3668,7 +3668,7 @@ function onToggle(){
  else if(st.on){st.req="off";localOk=false;ids=[];push({on:true,req:"off",ok:[]});showModal()}
  else{st.on=true;st.req=null;push({on:true,req:null});toast("Restriction mode is ON")}
  paint()}
-function bind(){var b=$("restrictBtn");if(!b)return false;if(!b.__rx){b.__rx=1;b.addEventListener("click",onToggle)}paint();return true}
+function bind(){var b=$("restrictBtn");if(!b)return true;if(!b.__rx){b.__rx=1;b.addEventListener("click",onToggle)}paint();return true}
 var tb=setInterval(function(){watch();if(bind())clearInterval(tb)},300);bind();watch();
 
 /* learn my own uid (so a pending request survives reloads), then load + listen */
